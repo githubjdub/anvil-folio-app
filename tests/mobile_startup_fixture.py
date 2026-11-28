@@ -22,7 +22,7 @@ if benchmark_action == "create":
                 membership_tier="premium", membership_source="creator")
     anvil.users.force_login(user)
     as_of = date.today()
-    start = as_of - timedelta(days=5 * 365)
+    start = as_of - timedelta(days=benchmark_history_days)
     days = [start + timedelta(days=i) for i in range((as_of - start).days + 1)
             if (start + timedelta(days=i)).weekday() < 5]
     symbols = sorted(sectors._CATALOG)[:8]
@@ -35,12 +35,18 @@ if benchmark_action == "create":
     histories.update({"^GSPC": history, "^SP500TR": history})
     clean, _, _ = portfolio_analytics._validate(transactions, as_of, 0)
     analysis = portfolio_analytics._build_analysis(clean, as_of, 0, histories)
+    # The production callable adds benchmark series after building holdings.
+    # Include that step so the browser can restore and render the full analysis.
+    omitted = {entry[1]: "Optional feed omitted from synthetic fixture"
+               for entry in portfolio_analytics._OPTIONAL_BENCHMARKS}
+    analysis["benchmarks"] = portfolio_analytics._build_benchmarks(analysis, histories, omitted)
     existing = next(iter(app_tables.portfolios.search(owner=user)), None)
     saved = portfolios.save_portfolio(existing.get_id() if existing else None,
                                      "Mobile startup benchmark", transactions, as_of, 0)
     assert saved["ok"]
     portfolios.remember_analysis(transactions, as_of, 0, analysis, saved["portfolio"].get_id())
     print("FIXTURE " + json.dumps(dict(securities=len(symbols), sessions=len(days),
+                                      benchmarks=["sp500_total", "sp500_price"],
                                       market_value=analysis["metrics"]["market_value"])))
 elif benchmark_action == "cleanup":
     if user is not None:

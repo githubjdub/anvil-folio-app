@@ -1,20 +1,23 @@
 /* Real Chromium benchmark. Install Playwright outside the app, then run:
- * NODE_PATH=/tmp/folio-mobile-benchmark/node_modules node tests/measure_mobile_startup.cjs
+ * NODE_PATH=/tmp/folio-mobile-benchmark/node_modules node tests/measure_mobile_startup.cjs [output.json]
  * Run in an interactive terminal. Send JSON lines: {"action":"measure","label":"before","samples":3},
- * {"action":"measure","label":"after","samples":3}, {"action":"finish"}.
+ * {"action":"measure","label":"after","samples":3}, {"action":"verify"}, {"action":"finish"}.
  * Keep this process alive across app edits: same URL, login, data and browser.
  * No temporary app URL, password, cookie or account identifier is saved.
  */
 const {chromium} = require('playwright');
 const {spawnSync} = require('node:child_process');
 const fs = require('node:fs');
-const {randomBytes} = require('node:crypto');
+const {randomBytes, createHash} = require('node:crypto');
 const readline = require('node:readline');
 const input = readline.createInterface({input: process.stdin});
 const email = `mobile-benchmark-${randomBytes(6).toString('hex')}@example.invalid`;
 const password = randomBytes(24).toString('hex');
 let appUrl, browser, context, page, fixture;
-const reportPath = 'tests/mobile_startup_measurements.json';
+const historyDays = Number(process.env.FOLIO_BENCHMARK_DAYS || 1825);
+// Saving inside the watched app during a run can trigger an app revision.
+// Keep measurement output outside the app, then copy the finished report in.
+const reportPath = process.argv[2] || '/tmp/folio-mobile-startup-results.json';
 const report = {
   settings: {viewport: {width:393, height:851}, device_scale_factor:3,
     mobile:true, touch:true, latency_ms:150, download_bits_per_second:1600000,
@@ -41,7 +44,7 @@ function cli(args, stdin) {
   return result.stdout;
 }
 function fixtureAction(action) {
-  const code=`benchmark_email=${JSON.stringify(email)}\nbenchmark_password=${JSON.stringify(password)}\nbenchmark_action=${JSON.stringify(action)}\n`+
+  const code=`benchmark_email=${JSON.stringify(email)}\nbenchmark_password=${JSON.stringify(password)}\nbenchmark_action=${JSON.stringify(action)}\nbenchmark_history_days=${historyDays}\n`+
     fs.readFileSync('tests/mobile_startup_fixture.py','utf8');
   const output=cli(['repl','-'],code);
   const match=output.match(/FIXTURE (\{[^\n]+\})/);
@@ -49,6 +52,11 @@ function fixtureAction(action) {
   console.log(action==='create'?'Temporary benchmark portfolio ready.':sanitize(output));
 }
 function save() { fs.writeFileSync(reportPath,JSON.stringify(report,null,2)+'\n'); }
+function sourceHashes() {
+  return Object.fromEntries(['client_code/Form1/__init__.py', 'client_code/portfolio_charts.py', 'server_code/portfolios.py'].map(name => [
+    name, fs.existsSync(name) ? createHash('sha256').update(fs.readFileSync(name)).digest('hex') : null
+  ]));
+}
 async function diagnostics() {
   const errorLink=page.getByText('Click for more information',{exact:true});
   if(await errorLink.isVisible()) await errorLink.click();
@@ -111,14 +119,36 @@ async function measure(label, samples) {
           encoded_bytes:x.encodedBodySize,decoded_bytes:x.decodedBodySize}))
       }));
       if(data.holdings!==8 || !data.marks.values_frame) throw new Error('Saved portfolio was not restored: '+sanitize(JSON.stringify(await diagnostics())));
-      report.runs.push({label,cache,sample,revision:spawnSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).stdout.trim(),...data});
+      report.runs.push({label,cache,sample,source_sha256:sourceHashes(),revision:spawnSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).stdout.trim(),...data});
       save();
       console.log(JSON.stringify({label,cache,sample,marks:data.marks,paints:data.paints,summary:data.summary,holdings:data.holdings}));
+      // End this navigation after its requested milestones. Verify full
+      // history and chart interactions with the separate verify command.
+      await page.goto('about:blank');
     }
   }
   await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
   await cdp.send('Emulation.setCPUThrottlingRate',{rate:1});
   await cdp.detach();
+}
+async function verify() {
+  await navigate();
+  await page.waitForFunction(() => window.folioStartupTimings ||
+    document.body.innerText.includes('This app has experienced an error'), null, {timeout:90000});
+  if(await page.evaluate(() => !window.folioStartupTimings)) {
+    console.log('VERIFY_FAILED '+sanitize(JSON.stringify(await diagnostics())));
+    return;
+  }
+  await page.waitForFunction(() => document.querySelectorAll('.portfolio-holdings-table-row').length===8);
+  await page.getByText('Performance History',{exact:true}).click();
+  await page.locator('.comparison-card .js-plotly-plot').first().waitFor({state:'visible',timeout:60000});
+  await page.getByText('Portfolio Structure',{exact:true}).click();
+  await page.locator('.allocation-page .js-plotly-plot').first().waitFor({state:'visible',timeout:60000});
+  await page.getByText('Top Holdings',{exact:true}).click();
+  report.verification = {passed:true, source_sha256:sourceHashes(),
+    checks:['saved values','deferred history','performance chart','allocation chart','return to holdings']};
+  save();
+  console.log('VERIFIED: saved values, deferred history, performance chart, allocation chart and return to holdings.');
 }
 async function main() {
   const lines=cli(['--json','env','url']).split('\n').filter(Boolean).map(x=>JSON.parse(x));
@@ -140,6 +170,8 @@ async function main() {
     const command=JSON.parse(line);
     if(command.action==='finish') break;
     if(command.action==='measure') await measure(command.label,command.samples || 3);
+    if(command.action==='verify') await verify();
+    if(command.action==='idle') await page.goto('about:blank');
     if(command.action==='inspect') console.log('INSPECT '+sanitize(JSON.stringify(await diagnostics())));
     if(command.action==='eval') console.log('EVAL '+sanitize(JSON.stringify(await page.evaluate(command.expression))));
     console.log('READY: send next command.');
