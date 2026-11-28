@@ -1,5 +1,5 @@
 {
-  "scope": "Agent environment measurements; full startup on the user browser remains unmeasured.",
+  "scope": "Agent environment measurements, including real Chromium with simulated mobile networking and CPU. Jonathan's iPhone and the production host remain unmeasured.",
   "initial_template_tree": {
     "before": {
       "components": 493,
@@ -183,19 +183,67 @@
     "repeat_command": "anvil repl - < tests/runtime_startup_benchmark.py"
   },
   "browser": {
-    "status": "Awaiting a real browser report; the agent environment has no browser automation.",
+    "status": "Measured first app display and first saved-value display before/after in real Chromium with simulated mobile conditions; see mobile_startup_measurements.json for raw runs and limitations.",
     "console_expression": "JSON.stringify(window.folioStartupTimings)",
     "ready_frame": "navigation_ms.ready_frame is milliseconds from frame navigation to a paint opportunity after the requested page is ready.",
     "paint": "browser_paint_ms contains native browser paint entries when available. These can include the Anvil runtime loading screen.",
     "phase_note": "analysis_apply is nested inside saved_portfolio_restore; do not sum those durations.",
-    "values_frame": "navigation_ms.values_frame is milliseconds from navigation to a paint opportunity after saved totals and holdings are visible, before full chart history finishes."
+    "values_frame": "navigation_ms.values_frame is milliseconds from navigation to a paint opportunity after saved totals and holdings are visible, before full chart history finishes.",
+    "report": "tests/mobile_startup_measurements.json",
+    "settings": {
+      "viewport": {
+        "width": 393,
+        "height": 851
+      },
+      "device_scale_factor": 3,
+      "mobile": true,
+      "touch": true,
+      "latency_ms": 150,
+      "download_bits_per_second": 1600000,
+      "upload_bits_per_second": 750000,
+      "cpu_slowdown": 4
+    },
+    "samples_per_label_and_cache": 3,
+    "medians_ms": {
+      "cold": {
+        "portfolio_frame": {
+          "before": 14398.6,
+          "optimized": 13829.9,
+          "reduction": 568.7,
+          "reduction_percent": 3.9
+        },
+        "values_frame": {
+          "before": 18013.6,
+          "optimized": 17731.3,
+          "reduction": 282.3,
+          "reduction_percent": 1.6
+        }
+      },
+      "warm": {
+        "portfolio_frame": {
+          "before": 14654.7,
+          "optimized": 13638,
+          "reduction": 1016.7,
+          "reduction_percent": 6.9
+        },
+        "values_frame": {
+          "before": 17798.5,
+          "optimized": 17034.6,
+          "reduction": 763.9,
+          "reduction_percent": 4.3
+        }
+      }
+    },
+    "interpretation": "Modest lower median times, with overlapping run-to-run variation. Website-level startup speed has not been demonstrated.",
+    "readiness_limit": "Five-year first-display measurements do not establish full-history readiness. Large cached history encountered a CRC error; a complete ten-session fixture passed full navigation and chart checks."
   },
   "verification": {
-    "unit_tests_passed": 286,
-    "app_files_validated": 186,
+    "unit_tests_passed": 321,
+    "app_files_validated": 188,
     "live_navigation": "Passed bootstrap, saved restore, profile/planning/inbox/billing preload, no market/SEC calls or planner writes, cross-account and anonymous denial; temporary fixtures removed.",
     "saved_values_startup": "Passed exact summary/metrics/holdings equivalence, one directory query, no market-history fetch, current classifications, explicit links, empty/unsynced portfolios, navigation ordering, edit invalidation, deletion and account isolation. Temporary fixtures removed.",
-    "persistent_overview_cache": "Passed exact value equivalence, legacy allocation normalization, absent timestamp support, one-time upgrade, rename reuse, late-backfill rejection, sector overrides, edit/rate/date invalidation, staged-analysis save, deletion and account isolation. Temporary fixtures removed."
+    "persistent_overview_cache": "Passed exact value equivalence, legacy allocation normalization, absent timestamp support, one-time upgrade, rename reuse, late-backfill rejection, sector overrides, edit/rate/date invalidation, staged-analysis save, deletion and account isolation. Temporary fixtures removed.",
+    "mobile_browser": "Eight holdings and the expected total at every compared first-values milestone; complete ten-session fixture passed deferred history, performance chart, allocation chart, return to holdings and retained values. Large-history readiness remains unverified."
   },
   "additional_efficiency_pass": {
     "changes": [
@@ -542,8 +590,14 @@
     },
     "history_bar_forms_before_initial_values": {
       "scope": "Component counts from five-year fixtures with five quarterly bars per holding, derived from the tested row-construction path.",
-      "eight_holdings": {"before": 40, "after": 0},
-      "fifty_holdings": {"before": 250, "after": 0}
+      "eight_holdings": {
+        "before": 40,
+        "after": 0
+      },
+      "fifty_holdings": {
+        "before": 250,
+        "after": 0
+      }
     },
     "checks": {
       "unit_tests_passed": 318,
@@ -614,6 +668,62 @@
       "total_ms": 210.8,
       "transfer_bytes": 331643
     },
-    "browser_startup": "End-to-end browser loading time remains unmeasured. Manual Editor checks remain for reopening a saved portfolio, switching to Performance, changing holdings quarters, empty accounts and holdings searches with no matches."
+    "browser_startup": "Browser timing was unmeasured during this earlier pass. The subsequent deferred-chart pass measured first display and values; see the top-level browser section and mobile_startup_measurements.json. Actual iPhone checks remain outstanding."
+  },
+  "deferred_chart_rendering": {
+    "changes": [
+      "Moved heavy chart helpers out of initial Form compilation; existing idle navigation preparation warms charts after startup.",
+      "Batched repeated control updates during construction and saved-value restoration."
+    ],
+    "source": {
+      "before_bytes": 154970,
+      "optimized_bytes": 122826,
+      "deferred_bytes": 32144,
+      "note": "Reduction in the startup Form source compiled by the client. This is not a reduction in total app source or measured network transfer bytes."
+    },
+    "browser_report": "tests/mobile_startup_measurements.json",
+    "verification": {
+      "unit_tests_passed": 321,
+      "app_files_validated": 188,
+      "browser": {
+        "passed": true,
+        "source_sha256": {
+          "client_code/Form1/__init__.py": "3c9ec02e590cab37eeda054f82a1ab987f6e0f05ef6f74f536b596ea3174474a",
+          "client_code/portfolio_charts.py": "dda2e182d4ff46275dca4c562e56a4250e825b3c364880c0db3485bb8eb59748",
+          "server_code/portfolios.py": "20363c9e0c028ae8bb2c1210ed9a43a5aa46a30739ca1d2bf280441dcfa8552f"
+        },
+        "checks": [
+          "saved values",
+          "deferred history",
+          "performance chart",
+          "allocation chart",
+          "return to holdings"
+        ],
+        "fixture": {
+          "securities": 8,
+          "sessions": 10,
+          "benchmarks": [
+            "sp500_total",
+            "sp500_price"
+          ],
+          "market_value": 8028.800000000001
+        },
+        "browser_version": "159.0.8154.6",
+        "viewport": {
+          "width": 393,
+          "height": 851
+        },
+        "simulated_network": false,
+        "cpu_slowdown": 1,
+        "final_observation": {
+          "holdings": 8,
+          "summary": "$8,028.80",
+          "ready_frame_present": true,
+          "visible_error": false
+        },
+        "fixture_cleanup": "Confirmed by harness on completion."
+      },
+      "large_history": "Unresolved cache-decompression failure; full startup on the five-year fixture is not verified."
+    }
   }
 }

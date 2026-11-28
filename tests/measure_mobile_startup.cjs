@@ -53,7 +53,7 @@ function fixtureAction(action) {
 }
 function save() { fs.writeFileSync(reportPath,JSON.stringify(report,null,2)+'\n'); }
 function sourceHashes() {
-  return Object.fromEntries(['client_code/Form1/__init__.py', 'client_code/portfolio_charts.py', 'server_code/portfolios.py'].map(name => [
+  return Object.fromEntries(['client_code/Router/__init__.py', 'client_code/Router/form_template.html', 'client_code/Form1/__init__.py', 'client_code/portfolio_charts.py', 'server_code/portfolios.py', 'anvil.yaml'].map(name => [
     name, fs.existsSync(name) ? createHash('sha256').update(fs.readFileSync(name)).digest('hex') : null
   ]));
 }
@@ -88,12 +88,12 @@ async function login() {
     }
   }
 }
-async function measure(label, samples) {
+async function measure(label, samples, empty=false, desktop=false) {
   const cdp=await context.newCDPSession(page);
   await cdp.send('Network.enable');
-  await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:150,
-    downloadThroughput:1600000/8,uploadThroughput:750000/8,connectionType:'cellular4g'});
-  await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
+  await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:desktop ? 0 : 150,
+    downloadThroughput:desktop ? -1 : 1600000/8,uploadThroughput:desktop ? -1 : 750000/8,connectionType:desktop ? 'ethernet' : 'cellular4g'});
+  await cdp.send('Emulation.setCPUThrottlingRate',{rate:desktop ? 1 : 4});
   for(let sample=1;sample<=samples;sample++) {
     for(const cache of ['cold','warm']) {
       if(cache==='cold') await cdp.send('Network.clearBrowserCache');
@@ -102,7 +102,7 @@ async function measure(label, samples) {
       // Read marks directly as well as the complete report: early values must
       // remain measurable if a later history request or UI action fails.
       try {
-        await page.waitForFunction(()=>performance.getEntriesByName('folio:values_frame').length>0,null,{timeout:60000});
+        await page.waitForFunction(empty=>performance.getEntriesByName(empty ? 'folio:portfolio_frame' : 'folio:values_frame').length>0,empty,{timeout:60000});
       } catch(error) {
         console.log('STARTUP_DIAGNOSTIC '+sanitize(JSON.stringify(await diagnostics())));
         throw error;
@@ -110,6 +110,7 @@ async function measure(label, samples) {
       const data=await page.evaluate(()=>({
         marks:Object.fromEntries(performance.getEntriesByType('mark').filter(x=>x.name.startsWith('folio:')).map(x=>[x.name.slice(6),Math.round(x.startTime*10)/10])),
         paints:Object.fromEntries(performance.getEntriesByType('paint').map(x=>[x.name,Math.round(x.startTime*10)/10])),
+        visible_frames:window.folioBenchmarkFrames,
         document:{response_end_ms:performance.getEntriesByType('navigation')[0].responseEnd,
           transfer_bytes:performance.getEntriesByType('navigation')[0].transferSize},
         summary:document.querySelector('.anvil-role-portfolio-summary-value')?.textContent.trim(),
@@ -118,10 +119,10 @@ async function measure(label, samples) {
           start_ms:Math.round(x.startTime),duration_ms:Math.round(x.duration),transfer_bytes:x.transferSize,
           encoded_bytes:x.encodedBodySize,decoded_bytes:x.decodedBodySize}))
       }));
-      if(data.holdings!==8 || !data.marks.values_frame) throw new Error('Saved portfolio was not restored: '+sanitize(JSON.stringify(await diagnostics())));
-      report.runs.push({label,cache,sample,source_sha256:sourceHashes(),revision:spawnSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).stdout.trim(),...data});
+      if(empty ? data.holdings!==0 : data.holdings!==8 || !data.marks.values_frame) throw new Error('Unexpected portfolio state: '+sanitize(JSON.stringify(await diagnostics())));
+      report.runs.push({label,cache,sample,scenario:empty ? 'guest_empty' : 'saved',profile:desktop ? 'desktop_unthrottled' : 'mobile_throttled',source_sha256:sourceHashes(),revision:spawnSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).stdout.trim(),...data});
       save();
-      console.log(JSON.stringify({label,cache,sample,marks:data.marks,paints:data.paints,summary:data.summary,holdings:data.holdings}));
+      console.log(JSON.stringify({label,cache,sample,marks:data.marks,paints:data.paints,visible_frames:data.visible_frames,summary:data.summary,holdings:data.holdings}));
       // End this navigation after its requested milestones. Verify full
       // history and chart interactions with the separate verify command.
       await page.goto('about:blank');
@@ -130,6 +131,39 @@ async function measure(label, samples) {
   await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
   await cdp.send('Emulation.setCPUThrottlingRate',{rate:1});
   await cdp.detach();
+}
+async function observeFirstScreen(targetContext) {
+  await targetContext.addInitScript(() => {
+    const frames=window.folioBenchmarkFrames={};
+    const pending=new Set();
+    const selectors={opening_screen:'.share-router',portfolio_header:'.portfolio-app .brand-name',early_screen:'#folio-startup'};
+    const observer=new MutationObserver(() => {
+      for(const [key,selector] of Object.entries(selectors)) {
+        if(frames[key] || pending.has(key)) continue;
+        const node=document.querySelector(selector);
+        if(!node || !node.getBoundingClientRect().height || getComputedStyle(node).visibility==='hidden') continue;
+        pending.add(key);
+        requestAnimationFrame(()=>requestAnimationFrame(()=>{
+          if(node.isConnected && node.getBoundingClientRect().height) frames[key]=Math.round(performance.now()*10)/10;
+          pending.delete(key);
+        }));
+      }
+      if(frames.portfolio_header) observer.disconnect();
+    });
+    observer.observe(document,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
+  });
+}
+async function measureEmpty(label,samples,desktop=false) {
+  const previousContext=context;
+  // Keep the authenticated cookies, but release the idle renderer. Keeping
+  // two app heaps alive can exhaust the agent's 1 GB container and invalidate
+  // the empty-account comparison.
+  await page.close();
+  context=await browser.newContext(desktop ? {viewport:{width:1440,height:900}} : {viewport:{width:393,height:851},deviceScaleFactor:3,isMobile:true,hasTouch:true});
+  await observeFirstScreen(context);
+  page=await context.newPage();
+  try { await measure(label,samples,true,desktop); }
+  finally { await context.close(); context=previousContext; page=await context.newPage(); }
 }
 async function verify() {
   await navigate();
@@ -159,6 +193,7 @@ async function main() {
   browser=await chromium.launch({headless:true,args:['--no-sandbox']});
   report.browser=browser.version();
   context=await browser.newContext({viewport:{width:393,height:851},deviceScaleFactor:3,isMobile:true,hasTouch:true});
+  await observeFirstScreen(context);
   page=await context.newPage();
   page.setDefaultTimeout(30000);
   page.on('pageerror',e=>console.log('PAGE_ERROR '+sanitize(e.message)));
@@ -170,6 +205,7 @@ async function main() {
     const command=JSON.parse(line);
     if(command.action==='finish') break;
     if(command.action==='measure') await measure(command.label,command.samples || 3);
+    if(command.action==='measure_empty') await measureEmpty(command.label,command.samples || 3,command.desktop || false);
     if(command.action==='verify') await verify();
     if(command.action==='idle') await page.goto('about:blank');
     if(command.action==='inspect') console.log('INSPECT '+sanitize(JSON.stringify(await diagnostics())));

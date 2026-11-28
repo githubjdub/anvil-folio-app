@@ -1,4 +1,149 @@
 {
+  "summary": {
+    "baseline_revision": "73eeb149a8566b922b1761953502a131ed18e0d9",
+    "labels": {
+      "before": "Baseline including the previous deferred-summary/history and lighter-row optimizations.",
+      "optimized": "Retained changes: deferred chart helpers and batched startup control updates.",
+      "after": "Discarded intermediate experiment with native date controls; excluded from the final comparison."
+    },
+    "samples_per_label_and_cache": 3,
+    "cache_policy": "Cold clears HTTP browser cache while retaining the signed-in session. Warm reuses cached assets. The same private URL, browser context, session and fixture were used for the comparison.",
+    "medians_ms": {
+      "cold": {
+        "portfolio_frame": {
+          "before": 14398.6,
+          "optimized": 13829.9,
+          "reduction": 568.7,
+          "reduction_percent": 3.9
+        },
+        "values_frame": {
+          "before": 18013.6,
+          "optimized": 17731.3,
+          "reduction": 282.3,
+          "reduction_percent": 1.6
+        }
+      },
+      "warm": {
+        "portfolio_frame": {
+          "before": 14654.7,
+          "optimized": 13638,
+          "reduction": 1016.7,
+          "reduction_percent": 6.9
+        },
+        "values_frame": {
+          "before": 17798.5,
+          "optimized": 17034.6,
+          "reduction": 763.9,
+          "reduction_percent": 4.3
+        }
+      }
+    },
+    "observed_ranges_ms": {
+      "cold": {
+        "portfolio_frame": {
+          "before": [
+            13694.9,
+            15429.1
+          ],
+          "optimized": [
+            13411.6,
+            14503.6
+          ]
+        },
+        "values_frame": {
+          "before": [
+            17677,
+            19025
+          ],
+          "optimized": [
+            17641.6,
+            19093.6
+          ]
+        }
+      },
+      "warm": {
+        "portfolio_frame": {
+          "before": [
+            13680.2,
+            14980.8
+          ],
+          "optimized": [
+            13514.9,
+            14512
+          ]
+        },
+        "values_frame": {
+          "before": [
+            16749.5,
+            19797.1
+          ],
+          "optimized": [
+            16882,
+            17934.3
+          ]
+        }
+      }
+    },
+    "interpretation": "Modest lower median times, with overlapping run-to-run variation. Website-level startup speed has not been demonstrated.",
+    "startup_form_source": {
+      "before_bytes": 154970,
+      "optimized_bytes": 122826,
+      "deferred_bytes": 32144,
+      "note": "Reduction in the startup Form source compiled by the client. This is not a reduction in total app source or measured network transfer bytes."
+    },
+    "limitations": [
+      "Headless Chromium in the agent environment with simulated mobile networking and CPU; Jonathan's iPhone and the production host were not measured.",
+      "Three samples per cache condition and code version; observed ranges overlap. These are descriptive medians, not a statistically established speedup.",
+      "The measured milestones are first paint opportunities for the attached app and saved values, not successful completion of deferred history. Every compared run displayed eight holdings and $12,172.80 at the values milestone.",
+      "The original timing fixture omitted benchmark series required by full chart rendering. The fixture was subsequently corrected. Its saved totals and holdings were valid for the first-display measurements, but these runs do not establish full chart readiness.",
+      "Large cached history encountered an unresolved BadGzipFile CRC error in the agent runtime. A failed deferred history load can subsequently clear the first-displayed overview. No server decoder change was retained.",
+      "The original harness wrote its report inside the watched checkout, triggering source revisions between runs. This is a possible timing confound. The current harness defaults to output outside the watched app.",
+      "The passing full-navigation browser check used a separate, complete ten-session fixture and no network or CPU throttling. It is not a full-history verification of the five-year timing fixture."
+    ]
+  },
+  "verification": {
+    "unit_tests_passed": 321,
+    "app_files_validated": 188,
+    "browser": {
+      "passed": true,
+      "source_sha256": {
+        "client_code/Form1/__init__.py": "3c9ec02e590cab37eeda054f82a1ab987f6e0f05ef6f74f536b596ea3174474a",
+        "client_code/portfolio_charts.py": "dda2e182d4ff46275dca4c562e56a4250e825b3c364880c0db3485bb8eb59748",
+        "server_code/portfolios.py": "20363c9e0c028ae8bb2c1210ed9a43a5aa46a30739ca1d2bf280441dcfa8552f"
+      },
+      "checks": [
+        "saved values",
+        "deferred history",
+        "performance chart",
+        "allocation chart",
+        "return to holdings"
+      ],
+      "fixture": {
+        "securities": 8,
+        "sessions": 10,
+        "benchmarks": [
+          "sp500_total",
+          "sp500_price"
+        ],
+        "market_value": 8028.800000000001
+      },
+      "browser_version": "159.0.8154.6",
+      "viewport": {
+        "width": 393,
+        "height": 851
+      },
+      "simulated_network": false,
+      "cpu_slowdown": 1,
+      "final_observation": {
+        "holdings": 8,
+        "summary": "$8,028.80",
+        "ready_frame_present": true,
+        "visible_error": false
+      },
+      "fixture_cleanup": "Confirmed by harness on completion."
+    },
+    "large_history": "Unresolved cache-decompression failure; full startup on the five-year fixture is not verified."
+  },
   "settings": {
     "viewport": {
       "width": 393,

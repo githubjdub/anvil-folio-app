@@ -1,4 +1,11 @@
-<section class="share-router" role="status">
-  <p>Opening Folio…</p>
-  <anvil-component type="Label" name="startup_status" prop:text="Opening your workspace…"></anvil-component>
+<section class="share-router folio-opening" role="status" aria-live="polite">
+  <header class="folio-opening-brand">
+    <img src="_/theme/folio-mark.svg" width="40" height="40" alt="">
+    <div><span>Portfolio analyzer</span><strong>Folio</strong></div>
+  </header>
+  <div class="folio-opening-content">
+    <h1>Your workspace</h1>
+    <p>Opening Folio…</p>
+    <div class="folio-opening-progress" aria-hidden="true"></div>
+  </div>
 </section>
