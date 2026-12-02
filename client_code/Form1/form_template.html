@@ -8,9 +8,9 @@
       </div>
     </div>
     <nav class="portfolio-masthead-links" aria-label="Main navigation"><a anvil:name="portfolio_header_link" href="#?page=portfolio" anvil:on-dom:click="self.portfolio_header_click" aria-current="page">My Portfolio</a>
-      <anvil-component type="m3._Components.Button" name="profile_button" prop:text="Profile" prop:appearance="text" prop:role="masthead-tab" prop:icon="mi:person"></anvil-component>
+      <anvil-component type="Button" name="profile_button" prop:text="Profile" prop:icon="fa:user-o" prop:role="masthead-tab" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
       <div class="notification-tab-wrap portfolio-header-notifications">
-        <anvil-component type="m3._Components.Button" name="notifications_tab_button" prop:text="Notifications" prop:icon="mi:mail" prop:appearance="text" prop:role="masthead-tab" prop:tooltip="Your insider activity inbox"></anvil-component>
+        <anvil-component type="Button" name="notifications_tab_button" prop:text="Notifications" prop:icon="fa:envelope-o" prop:tooltip="Your insider activity inbox" prop:role="masthead-tab" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
         <span anvil:name="notification_badge" class="notification-tab-badge" aria-hidden="true"><anvil-component type="Label" name="notification_badge_label" prop:role="notification-tab-count" prop:spacing_above="none" prop:spacing_below="none"></anvil-component></span>
         <span class="notification-tab-announcement" role="status" aria-live="polite" aria-atomic="true"><anvil-component type="Label" name="notification_badge_accessible_label" prop:spacing_above="none" prop:spacing_below="none"></anvil-component></span>
       </div>
@@ -52,10 +52,10 @@
         </div>
       </div>
       <div class="portfolio-profile-actions">
-        <anvil-component type="m3._Components.Button" name="toggle_transactions_button" prop:text="Edit transactions" prop:appearance="outlined" prop:role="chart-tool"></anvil-component>
-        <anvil-component type="m3._Components.Button" name="share_performance_button" prop:text="Share" prop:appearance="filled" prop:icon="mi:share" prop:role="share-action"></anvil-component>
+        <anvil-component type="Button" name="toggle_transactions_button" prop:text="Edit transactions" bind:role="['chart-tool', 'folio-outlined']" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
+        <anvil-component type="Button" name="share_performance_button" prop:text="Share" prop:icon="fa:share-alt" bind:role="['share-action', 'folio-filled']" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
         <div class="portfolio-refresh-action">
-          <anvil-component type="m3._Components.Button" name="analyze_button" prop:text="Refresh" prop:appearance="filled" prop:icon="mi:sync" prop:role="analyze-action"></anvil-component>
+          <anvil-component type="Button" name="analyze_button" prop:text="Refresh" prop:icon="fa:refresh" bind:role="['analyze-action', 'folio-filled']" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
           <div class="portfolio-refresh-meta" role="status" aria-live="polite" aria-atomic="true">
             <span>Last refreshed</span>
             <anvil-component type="Label" name="last_refreshed_label" prop:text="—" prop:align="center" prop:role="portfolio-refresh-date" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
@@ -75,7 +75,7 @@
     <section anvil:name="creator_access_region" class="panel-card creator-entry-card" aria-label="Creator workspace">
       <div class="creator-entry-heading">
         <div><h2>Creator</h2><p>Accounts, saved portfolios, and trading activity.</p></div>
-        <anvil-component type="m3._Components.Button" name="creator_tab_button" prop:text="Open creator workspace" prop:appearance="outlined" prop:icon="mi:manage_accounts" prop:visible="False"></anvil-component>
+        <anvil-component type="Button" name="creator_tab_button" prop:text="Open creator workspace" prop:icon="fa:users" prop:visible="False" prop:role="folio-outlined" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
       </div>
       <section anvil:name="creator_panel" class="creator-entry-content" aria-label="Creator accounts and portfolios">
         <div anvil:name="creator_workspace_host"></div>
@@ -91,17 +91,17 @@
           <div anvil:name="membership_region" class="account-membership" aria-label="Your membership">
             <div class="account-membership-heading">
               <anvil-component type="Label" name="membership_badge" prop:text="Free" prop:role="membership-badge-free" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
-              <anvil-component type="m3._Components.Button" name="refresh_membership_button" prop:text="Refresh plan" prop:appearance="text" prop:role="quiet-action"></anvil-component>
-              <anvil-component type="m3._Components.Button" name="subscription_button" prop:text="My subscription" prop:appearance="outlined" prop:icon="mi:person" prop:role="subscription-nav-button" prop:visible="false"></anvil-component>
+              <anvil-component type="Button" name="refresh_membership_button" prop:text="Refresh plan" prop:role="quiet-action" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
+              <anvil-component type="Button" name="subscription_button" prop:text="My subscription" prop:icon="fa:user-o" prop:visible="false" bind:role="['subscription-nav-button', 'folio-outlined']" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
             </div>
             <anvil-component type="Label" name="membership_detail_label" prop:role="portfolio-help" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
           </div>
         </div>
         <div class="portfolio-account-actions">
 
-          <anvil-component type="m3._Components.Button" name="plans_button" prop:text="Plans" prop:appearance="text"></anvil-component>
-          <anvil-component type="m3._Components.Button" name="creator_setup_button" prop:text="Creator setup" prop:appearance="outlined" prop:icon="mi:settings" prop:visible="False"></anvil-component>
-          <anvil-component type="m3._Components.Button" name="account_button" prop:text="Sign in / Create account" prop:appearance="outlined" prop:icon="mi:person"></anvil-component>
+          <anvil-component type="Button" name="plans_button" prop:text="Plans" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
+          <anvil-component type="Button" name="creator_setup_button" prop:text="Creator setup" prop:icon="fa:cog" prop:visible="False" prop:role="folio-outlined" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
+          <anvil-component type="Button" name="account_button" prop:text="Sign in / Create account" prop:icon="fa:user-o" prop:role="folio-outlined" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
         </div>
       </div>
       <div anvil:name="creator_setup_region" class="creator-setup-region">
@@ -118,14 +118,14 @@
           <anvil-component type="m3._Components.TextInput.TextBox" name="portfolio_name_box" prop:label="Portfolio name" prop:text="My portfolio" prop:placeholder="e.g. Long-term investments" prop:appearance="outlined" prop:role="portfolio-name"></anvil-component>
         </div>
 
-        <anvil-component type="m3._Components.Button" name="new_portfolio_button" prop:text="New portfolio" prop:appearance="text" prop:icon="mi:add"></anvil-component>
+        <anvil-component type="Button" name="new_portfolio_button" prop:text="New portfolio" prop:icon="fa:plus" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
       </div>
       <div class="portfolio-picker-row">
         <div class="portfolio-picker-field">
           <div class="portfolio-field-caption">Saved portfolios</div>
           <anvil-component type="DropDown" name="saved_portfolios_dropdown" prop:include_placeholder="true" prop:placeholder="No saved portfolios yet" prop:tooltip="Choose one of your saved portfolios" prop:role="portfolio-picker"></anvil-component>
         </div>
-        <anvil-component type="m3._Components.Button" name="open_portfolio_button" prop:text="Open portfolio" prop:appearance="outlined" prop:icon="mi:folder_open" prop:enabled="false"></anvil-component>
+        <anvil-component type="Button" name="open_portfolio_button" prop:text="Open portfolio" prop:icon="fa:folder-open-o" prop:enabled="false" prop:role="folio-outlined" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
       </div>
       </div>
       <div anvil:name="portfolio_status_region" class="portfolio-save-status" role="status" aria-live="polite">
@@ -134,15 +134,15 @@
     </section>
 
     <nav anvil:name="readout_navigation" class="readout-navigation portfolio-page-tabs" aria-label="Portfolio pages">
-      <anvil-component type="m3._Components.Button" name="overview_tab_button" prop:text="Top Holdings" prop:icon="mi:dashboard" prop:appearance="text" prop:role="readout-tab-active"></anvil-component>
-      <anvil-component type="m3._Components.Button" name="transactions_tab_button" prop:text="Transactions" prop:icon="mi:swap_vert" prop:appearance="text" prop:role="readout-tab"></anvil-component>
-      <anvil-component type="m3._Components.Button" name="allocation_tab_button" prop:text="Portfolio Structure" prop:icon="mi:pie_chart" prop:appearance="text" prop:role="readout-tab"></anvil-component>
-      <anvil-component type="m3._Components.Button" name="performance_tab_button" prop:text="Performance History" prop:icon="mi:trending_up" prop:appearance="text" prop:role="readout-tab"></anvil-component>
-      <anvil-component type="m3._Components.Button" name="dividends_tab_button" prop:text="Dividends" prop:appearance="text" prop:role="readout-tab"></anvil-component>
-      <anvil-component type="m3._Components.Button" name="passive_tab_button" prop:text="Passive Income" prop:appearance="text" prop:role="readout-tab"></anvil-component>
-      <div class="readout-tab-with-badge"><anvil-component type="m3._Components.Button" name="tax_estimator_tab_button" prop:text="Tax Estimator" prop:icon="mi:calculate" prop:appearance="text" prop:role="readout-tab"></anvil-component><span class="feature-beta-badge" title="Estimates, not tax filing advice">Beta</span></div>
-      <anvil-component type="m3._Components.Button" name="tax_tab_button" prop:text="Tax Harvester" prop:appearance="text" prop:role="readout-tab"></anvil-component>
-      <anvil-component type="m3._Components.Button" name="retirement_tab_button" prop:text="Retirement" prop:appearance="text" prop:role="readout-tab"></anvil-component>
+      <anvil-component type="Button" name="overview_tab_button" prop:text="Top Holdings" prop:icon="fa:th-large" prop:role="readout-tab-active" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
+      <anvil-component type="Button" name="transactions_tab_button" prop:text="Transactions" prop:icon="fa:exchange" prop:role="readout-tab" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
+      <anvil-component type="Button" name="allocation_tab_button" prop:text="Portfolio Structure" prop:icon="fa:pie-chart" prop:role="readout-tab" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
+      <anvil-component type="Button" name="performance_tab_button" prop:text="Performance History" prop:icon="fa:line-chart" prop:role="readout-tab" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
+      <anvil-component type="Button" name="dividends_tab_button" prop:text="Dividends" prop:role="readout-tab" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
+      <anvil-component type="Button" name="passive_tab_button" prop:text="Passive Income" prop:role="readout-tab" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
+      <div class="readout-tab-with-badge"><anvil-component type="Button" name="tax_estimator_tab_button" prop:text="Tax Estimator" prop:icon="fa:calculator" prop:role="readout-tab" prop:spacing_above="none" prop:spacing_below="none"></anvil-component><span class="feature-beta-badge" title="Estimates, not tax filing advice">Beta</span></div>
+      <anvil-component type="Button" name="tax_tab_button" prop:text="Tax Harvester" prop:role="readout-tab" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
+      <anvil-component type="Button" name="retirement_tab_button" prop:text="Retirement" prop:role="readout-tab" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
 
 
     </nav>
@@ -180,13 +180,13 @@
         <section class="panel-card holdings-card">
           <div class="card-heading">
             <div><h3>Transactions</h3><p>Use US-listed stocks and ETFs quoted in USD.</p></div>
-            <anvil-component type="m3._Components.Button" name="sample_button" prop:text="Try a sample" prop:appearance="text" prop:icon="mi:science" prop:role="quiet-action"></anvil-component>
+            <anvil-component type="Button" name="sample_button" prop:text="Try a sample" prop:icon="fa:flask" prop:role="quiet-action" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
           </div>
           <section class="holdings-image-import" aria-label="Import holdings from a file">
-            <div class="image-import-heading"><div><h4>Bring your holdings with you</h4><p>Read a broker PDF, screenshot, or photo, then review the positions.</p></div><div class="image-import-toggle"><anvil-component type="m3._Components.Button" name="toggle_image_import_button" prop:text="Import file" prop:appearance="outlined" prop:icon="mi:upload_file" prop:role="import-toggle" prop:font_size="13" prop:icon_size="18"></anvil-component><span class="feature-beta-badge" title="Work in progress">Beta</span></div></div>
+            <div class="image-import-heading"><div><h4>Bring your holdings with you</h4><p>Read a broker PDF, screenshot, or photo, then review the positions.</p></div><div class="image-import-toggle"><anvil-component type="Button" name="toggle_image_import_button" prop:text="Import file" prop:icon="fa:upload" prop:font_size="13" bind:role="['import-toggle', 'folio-outlined']" prop:spacing_above="none" prop:spacing_below="none"></anvil-component><span class="feature-beta-badge" title="Work in progress">Beta</span></div></div>
             <div anvil:name="image_import_region" class="image-import-body">
               <p class="image-import-help">Use a broker PDF or a clear image with column headings and share quantities visible. PDF, PNG, JPEG, WebP, or BMP · Up to 10 MB. Your browser reads the file; only detected text is sent to organize positions. The original file is not saved to your portfolio.</p>
-              <div class="image-import-actions"><anvil-component type="FileLoader" name="holdings_image_loader" prop:text="Choose PDF / image" prop:file_types="application/pdf,.pdf,image/png,image/jpeg,image/webp,image/bmp" prop:multiple="false" prop:show_state="true" prop:role="holdings-image-loader"></anvil-component><anvil-component type="m3._Components.Button" name="read_image_button" prop:text="Read file" prop:appearance="filled" prop:icon="mi:document_scanner"></anvil-component><anvil-component type="m3._Components.Button" name="clear_image_import_button" prop:text="Clear import" prop:appearance="text"></anvil-component></div>
+              <div class="image-import-actions"><anvil-component type="FileLoader" name="holdings_image_loader" prop:text="Choose PDF / image" prop:file_types="application/pdf,.pdf,image/png,image/jpeg,image/webp,image/bmp" prop:multiple="false" prop:show_state="true" prop:role="holdings-image-loader"></anvil-component><anvil-component type="Button" name="read_image_button" prop:text="Read file" prop:icon="fa:file-text-o" prop:role="folio-filled" prop:spacing_above="none" prop:spacing_below="none"></anvil-component><anvil-component type="Button" name="clear_image_import_button" prop:text="Clear import" prop:spacing_above="none" prop:spacing_below="none"></anvil-component></div>
               <div anvil:name="pdf_import_options" class="pdf-import-options">
                 <p class="image-import-help">Choose the pages containing holdings or trades. A blank end page reads up to five pages from your start page. Read up to 20 pages at a time; you can import another range afterward.</p>
                 <div class="pdf-import-page-range"><anvil-component type="m3._Components.TextInput.TextBox" name="pdf_start_page_box" prop:label="From page" prop:text="1" prop:type="number" prop:appearance="outlined" prop:role="holding-field"></anvil-component><anvil-component type="m3._Components.TextInput.TextBox" name="pdf_end_page_box" prop:label="Through page" prop:type="number" prop:placeholder="Next 5 pages" prop:appearance="outlined" prop:role="holding-field"></anvil-component></div>
@@ -202,24 +202,24 @@
                 <div class="image-import-settings"><div><div class="portfolio-field-caption">Snapshot / fallback date</div><anvil-component type="DatePicker" name="image_import_date_picker" prop:role="date-field" prop:tooltip="Used for rows without a date. For current holdings, choose the date these quantities apply to."></anvil-component></div><div><div class="portfolio-field-caption">Import into this portfolio</div><anvil-component type="DropDown" name="image_import_mode_dropdown" prop:role="portfolio-picker"></anvil-component></div></div>
                 <anvil-component type="RepeatingPanel" name="image_import_rows_panel" prop:item_template="M3_App_1.Components.ImportedHoldingRow"></anvil-component>
                 <p class="image-import-help">Leave purchase price blank to use the date's closing price, or the latest regular-session quote for today. Uncheck anything you do not want to import. Adding rows leaves your existing transactions in place. Sync supports up to 25 different securities per portfolio.</p>
-                <anvil-component type="m3._Components.Button" name="apply_image_import_button" prop:text="Add selected rows" prop:appearance="filled" prop:icon="mi:playlist_add"></anvil-component>
+                <anvil-component type="Button" name="apply_image_import_button" prop:text="Add selected rows" prop:icon="fa:list-ul" prop:role="folio-filled" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
               </div>
             </div>
           </section>
           <p class="transaction-price-help">Price per share is optional. Enter what you paid or received, or leave it blank to use that day's close (the latest regular-session quote for today).</p>
           <div class="transaction-view-toolbar">
             <div class="transaction-view-choice"><div class="portfolio-field-caption">Transaction view</div><anvil-component type="DropDown" name="transaction_view_dropdown" prop:tooltip="Group transactions by familiar date sections, by year, by security, or in their original entry order" prop:role="portfolio-picker"></anvil-component></div>
-            <anvil-component type="m3._Components.Button" name="regroup_button" prop:text="Regroup" prop:appearance="text" prop:icon="mi:sort"></anvil-component>
-            <anvil-component type="m3._Components.Button" name="collapse_prior_years_button" prop:text="Collapse prior years" prop:appearance="text" prop:visible="false"></anvil-component>
-            <anvil-component type="m3._Components.Button" name="collapse_all_button" prop:text="Collapse sections" prop:appearance="text"></anvil-component>
-            <anvil-component type="m3._Components.Button" name="expand_all_button" prop:text="Expand sections" prop:appearance="text"></anvil-component>
+            <anvil-component type="Button" name="regroup_button" prop:text="Regroup" prop:icon="fa:sort-amount-desc" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
+            <anvil-component type="Button" name="collapse_prior_years_button" prop:text="Collapse prior years" prop:visible="false" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
+            <anvil-component type="Button" name="collapse_all_button" prop:text="Collapse sections" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
+            <anvil-component type="Button" name="expand_all_button" prop:text="Expand sections" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
           </div>
           <anvil-component type="Label" name="transaction_view_help" prop:role="portfolio-help" prop:spacing_above="none" prop:spacing_below="small"></anvil-component>
           <div anvil:name="transactions_empty_region" class="transactions-empty-state"><div class="transactions-empty-mark" aria-hidden="true">+</div><h4>Your portfolio starts here</h4><p>Add a stock or ETF and enter your first buy or sell. Your portfolio will contain only the securities you add.</p></div>
           <anvil-component type="RepeatingPanel" name="holdings_panel" prop:item_template="M3_App_1.HoldingRow" prop:role="holdings-list"></anvil-component>
           <anvil-component type="RepeatingPanel" name="transaction_years_panel" prop:item_template="M3_App_1.Components.TransactionYearGroup" prop:role="transaction-year-list" prop:visible="false"></anvil-component>
           <div class="add-holding-row">
-            <anvil-component type="m3._Components.Button" name="add_button" prop:text="Add A Security!" prop:appearance="outlined" prop:icon="mi:add" prop:role="add-holding-action"></anvil-component>
+            <anvil-component type="Button" name="add_button" prop:text="Add A Security!" prop:icon="fa:plus" bind:role="['add-holding-action', 'folio-outlined']" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
           </div>
         </section>
         </div>
@@ -242,7 +242,7 @@
           <div class="empty-orbit"><span>✦</span></div>
           <h3>Add A Security!</h3>
           <p>Open Transactions to add your first stock or ETF. Changes save automatically. Refresh to update prices and see your holdings and performance.</p>
-          <anvil-component type="m3._Components.Button" name="empty_add_security_button" prop:text="Add A Security!" prop:icon="mi:add" prop:appearance="filled"></anvil-component>
+          <anvil-component type="Button" name="empty_add_security_button" prop:text="Add A Security!" prop:icon="fa:plus" prop:role="folio-filled" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
           <div class="empty-line"><span></span><span></span><span></span></div>
         </section>
 
@@ -304,7 +304,7 @@
           </section>
           <details anvil:dom-node="allocation_holdings" anvil:on-dom:toggle="self.allocation_holdings_toggle" class="detail-card allocation-securities-card">
             <summary>Portfolio holdings <span>Selection, sectors &amp; position details</span></summary>
-            <div class="security-breakdown-heading"><h4>Holdings at this snapshot</h4><anvil-component type="m3._Components.Button" name="select_all_securities_button" prop:text="Select all" prop:appearance="text"></anvil-component></div>
+            <div class="security-breakdown-heading"><h4>Holdings at this snapshot</h4><anvil-component type="Button" name="select_all_securities_button" prop:text="Select all" prop:spacing_above="none" prop:spacing_below="none"></anvil-component></div>
             <div class="holdings-filter"><anvil-component type="TextBox" name="allocation_search_box" prop:placeholder="Filter ticker, company, or sector" prop:role="portfolio-input" prop:tooltip="Filter holdings by ticker, company name, or sector"></anvil-component><anvil-component type="DropDown" name="allocation_position_dropdown" prop:role="portfolio-picker" prop:tooltip="Filter open or closed positions"></anvil-component></div>
             <p class="security-selection-help">Position values, P&amp;L and average trade prices follow the selected snapshot. Uncheck a security to recalculate your charts and totals instantly. Sign in to customize a sector; your choices are saved to your account and used across your portfolios.</p>
             <anvil-component type="Label" name="selection_status_label" prop:role="portfolio-help" prop:spacing_above="none" prop:spacing_below="small"></anvil-component>
@@ -318,23 +318,23 @@
           </section>
           <section anvil:name="performance_panel" anvil:dom-node="performance_dialog" anvil:on-dom:keydown="self.performance_keydown" class="readout-page performance-chart-panel" role="region" tabindex="-1" aria-label="Performance and risk">
           <section class="detail-card comparison-card" aria-label="Risk and benchmark analyzer">
-            <div class="detail-heading chart-panel-heading"><div><div class="performance-eyebrow">Performance history</div><h3><anvil-component type="Label" name="performance_heading_label" prop:text="Performance vs S&amp;P 500" prop:role="performance-heading" prop:spacing_above="none" prop:spacing_below="none"></anvil-component></h3></div><anvil-component type="m3._Components.Button" name="expand_charts_button" prop:text="Expand charts" prop:icon="mi:fullscreen" prop:appearance="outlined" prop:role="chart-tool"></anvil-component></div>
+            <div class="detail-heading chart-panel-heading"><div><div class="performance-eyebrow">Performance history</div><h3><anvil-component type="Label" name="performance_heading_label" prop:text="Performance vs S&amp;P 500" prop:role="performance-heading" prop:spacing_above="none" prop:spacing_below="none"></anvil-component></h3></div><anvil-component type="Button" name="expand_charts_button" prop:text="Expand charts" prop:icon="fa:expand" bind:role="['chart-tool', 'folio-outlined']" prop:spacing_above="none" prop:spacing_below="none"></anvil-component></div>
             <div class="performance-controls">
               <div class="performance-primary-controls">
                 <div class="performance-weighting-switch" role="group" aria-label="Portfolio weighting">
-                  <anvil-component type="m3._Components.Button" name="manager_weighted_button" prop:text="Manager-Weighted" prop:appearance="text" prop:role="chart-range-active" prop:tooltip="Use your actual position sizes and trades"></anvil-component>
-                  <anvil-component type="m3._Components.Button" name="equal_weighted_button" prop:text="Equal-Weighted" prop:appearance="text" prop:role="chart-range" prop:tooltip="Compare equal dollars in the securities held each day"></anvil-component>
+                  <anvil-component type="Button" name="manager_weighted_button" prop:text="Manager-Weighted" prop:tooltip="Use your actual position sizes and trades" prop:role="chart-range-active" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
+                  <anvil-component type="Button" name="equal_weighted_button" prop:text="Equal-Weighted" prop:tooltip="Compare equal dollars in the securities held each day" prop:role="chart-range" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
                 </div>
                 <nav class="chart-range-buttons performance-primary-ranges" aria-label="Chart time frame">
-                  <anvil-component type="m3._Components.Button" name="range_1m_button" prop:text="1M" prop:appearance="text" prop:role="chart-range" prop:tooltip="Last month"></anvil-component>
-                  <anvil-component type="m3._Components.Button" name="range_3m_button" prop:text="3M" prop:appearance="text" prop:role="chart-range" prop:tooltip="Last 3 months"></anvil-component>
-                  <anvil-component type="m3._Components.Button" name="range_6m_button" prop:text="6M" prop:appearance="text" prop:role="chart-range" prop:tooltip="Last 6 months"></anvil-component>
-                  <anvil-component type="m3._Components.Button" name="range_ytd_button" prop:text="YTD" prop:appearance="text" prop:role="chart-range" prop:tooltip="Year to date"></anvil-component>
-                  <anvil-component type="m3._Components.Button" name="range_1y_button" prop:text="1Y" prop:appearance="text" prop:role="chart-range" prop:tooltip="Last year"></anvil-component>
-                  <anvil-component type="m3._Components.Button" name="range_3y_button" prop:text="3 Years" prop:appearance="text" prop:role="chart-range-active"></anvil-component>
-                  <anvil-component type="m3._Components.Button" name="range_5y_button" prop:text="5 Years" prop:appearance="text" prop:role="chart-range"></anvil-component>
-                  <anvil-component type="m3._Components.Button" name="range_all_button" prop:text="All" prop:appearance="text" prop:role="chart-range"></anvil-component>
-                  <anvil-component type="m3._Components.Button" name="range_custom_button" prop:text="Custom" prop:appearance="text" prop:role="chart-range"></anvil-component>
+                  <anvil-component type="Button" name="range_1m_button" prop:text="1M" prop:tooltip="Last month" prop:role="chart-range" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
+                  <anvil-component type="Button" name="range_3m_button" prop:text="3M" prop:tooltip="Last 3 months" prop:role="chart-range" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
+                  <anvil-component type="Button" name="range_6m_button" prop:text="6M" prop:tooltip="Last 6 months" prop:role="chart-range" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
+                  <anvil-component type="Button" name="range_ytd_button" prop:text="YTD" prop:tooltip="Year to date" prop:role="chart-range" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
+                  <anvil-component type="Button" name="range_1y_button" prop:text="1Y" prop:tooltip="Last year" prop:role="chart-range" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
+                  <anvil-component type="Button" name="range_3y_button" prop:text="3 Years" prop:role="chart-range-active" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
+                  <anvil-component type="Button" name="range_5y_button" prop:text="5 Years" prop:role="chart-range" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
+                  <anvil-component type="Button" name="range_all_button" prop:text="All" prop:role="chart-range" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
+                  <anvil-component type="Button" name="range_custom_button" prop:text="Custom" prop:role="chart-range" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
                 </nav>
               </div>
               <anvil-component type="Label" name="weighting_method_label" prop:role="performance-method" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
@@ -358,12 +358,12 @@
             </div>
             <div class="chart-trade-toolbar">
               <anvil-component type="CheckBox" name="show_trades_checkbox" prop:text="Show transactions" prop:checked="False" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
-              <anvil-component type="m3._Components.Button" name="view_chart_trades_button" prop:text="View transactions" prop:appearance="outlined" prop:role="chart-tool"></anvil-component>
-              <anvil-component type="m3._Components.Button" name="reset_chart_zoom_button" prop:text="Reset zoom" prop:appearance="text" prop:role="chart-tool"></anvil-component>
+              <anvil-component type="Button" name="view_chart_trades_button" prop:text="View transactions" bind:role="['chart-tool', 'folio-outlined']" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
+              <anvil-component type="Button" name="reset_chart_zoom_button" prop:text="Reset zoom" prop:role="chart-tool" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
             </div>
             <anvil-component type="Label" name="trade_markers_status_label" prop:role="portfolio-help"></anvil-component>
             <div anvil:name="chart_trade_region" class="chart-trade-region">
-              <div class="chart-trade-heading"><anvil-component type="Label" name="chart_trade_title_label" prop:role="chart-trade-title"></anvil-component><anvil-component type="m3._Components.Button" name="close_chart_trades_button" prop:text="Close" prop:icon="mi:close" prop:appearance="text" prop:role="chart-tool"></anvil-component></div>
+              <div class="chart-trade-heading"><anvil-component type="Label" name="chart_trade_title_label" prop:role="chart-trade-title"></anvil-component><anvil-component type="Button" name="close_chart_trades_button" prop:text="Close" prop:icon="fa:times" prop:role="chart-tool" prop:spacing_above="none" prop:spacing_below="none"></anvil-component></div>
               <anvil-component type="RepeatingPanel" name="chart_trade_panel" prop:item_template="M3_App_1.Components.ChartTradeRow"></anvil-component>
             </div>
             <section class="performance-chart-block" aria-label="Cumulative return chart">

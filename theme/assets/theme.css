@@ -164,6 +164,16 @@ button.anvil-role-share-tool { min-height: 36px; margin: 0; padding: 6px 10px; f
 }
 
 .portfolio-app { background: var(--canvas); letter-spacing: -.01em; }
+/* Built-in buttons avoid compiling a Python component for each startup action. */
+:where(.portfolio-app) .anvil-button > button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; margin: 0; padding: 8px 14px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--mint-strong); font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1.4; letter-spacing: normal; text-transform: none; text-decoration: none; box-shadow: none; cursor: pointer; }
+:where(.portfolio-app) .anvil-button > button:enabled:hover { background: var(--surface-raised); }
+:where(.portfolio-app) .anvil-button > button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+:where(.portfolio-app) .anvil-button > button:disabled { opacity: .5; cursor: default; }
+:where(.portfolio-app) .anvil-role-folio-outlined > button { border-color: var(--line); }
+:where(.portfolio-app) .anvil-role-folio-filled > button { color: var(--on-accent); background: var(--mint-strong); }
+:where(.portfolio-app) .anvil-role-folio-filled > button:enabled:hover { background: var(--mint-strong); filter: brightness(.94); }
+:where(.portfolio-app) .anvil-role-share-action > button { min-height: 40px; padding: 8px 14px; border-radius: 9px; font-size: 13px; white-space: nowrap; }
+:where(.portfolio-app) .anvil-role-import-toggle > button { min-width: 118px; white-space: nowrap; }
 .portfolio-topbar { min-height: 76px; padding: 0 5.5vw; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(0, 0, 0, .18); background: var(--canvas); }
 .brand-lockup, .topbar-status, .readout-meta, .detail-heading, .detail-row, .card-heading, .assumption-row, .hero-note, .portfolio-footer { display: flex; align-items: center; }
 .brand-lockup { gap: 11px; }

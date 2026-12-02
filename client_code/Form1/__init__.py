@@ -2092,7 +2092,7 @@ class Form1(Form1Template):
     node = anvil.js.get_dom_node(button)
     if node.tagName == "BUTTON":
       return node
-    # The M3 component wraps its native HTMLButtonElement. The browser stub
+    # The Anvil component wraps its native HTMLButtonElement. The browser stub
     # types querySelector as a generic Element, which omits button focus.
     native_button = getattr(node, "querySelector")("button")
     if native_button is None:
@@ -2186,7 +2186,7 @@ class Form1(Form1Template):
     else:
       node.removeAttribute("aria-modal")
     self.expand_charts_button.text = "Restore chart size" if expanded else "Expand charts"
-    self.expand_charts_button.icon = "mi:fullscreen_exit" if expanded else "mi:fullscreen"
+    self.expand_charts_button.icon = "fa:compress" if expanded else "fa:expand"
     self.performance_plot.height = "620px" if expanded else "520px"
     self.drawdown_plot.height = "360px" if expanded else "300px"
     self.quarterly_plot.height = "390px" if expanded else "330px"
