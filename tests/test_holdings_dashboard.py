@@ -102,6 +102,61 @@ class HoldingsDashboardTests(unittest.TestCase):
     self.assertEqual(filter_holdings([missing, losing], sort="return")[0]["symbol"], "LOSING")
 
 
+class HoldingsSortingTests(unittest.TestCase):
+  def rows(self):
+    common = dict(company_name="Example Company", sector="Technology", activity="added", is_open=True)
+    return [dict(common, symbol="BRAVO", weight=.1, shares=2, market_value=900, cost_basis=1000, **{"return": -.1}),
+            dict(common, symbol="CHARLIE", weight=.3, shares=10, market_value=10, cost_basis=2, **{"return": 0}),
+            dict(common, symbol="ALPHA", weight=.6, shares=100, market_value=100, cost_basis=90, **{"return": .2})]
+
+  def test_each_numeric_column_sorts_actual_values_in_both_directions(self):
+    rows = self.rows()
+    original = copy.deepcopy(rows)
+    expected = {"weight": ["ALPHA", "CHARLIE", "BRAVO"],
+                "shares": ["ALPHA", "CHARLIE", "BRAVO"],
+                "value": ["BRAVO", "ALPHA", "CHARLIE"],
+                "basis": ["BRAVO", "ALPHA", "CHARLIE"],
+                "return": ["ALPHA", "CHARLIE", "BRAVO"]}
+    for key, symbols in expected.items():
+      with self.subTest(column=key):
+        self.assertEqual([row["symbol"] for row in filter_holdings(rows, sort=key)], symbols)
+        self.assertEqual([row["symbol"] for row in filter_holdings(rows, sort=key, descending=False)],
+                         list(reversed(symbols)))
+    self.assertEqual(rows, original)
+
+  def test_security_sorts_alphabetically_and_reverses(self):
+    rows = self.rows()
+    self.assertEqual([row["symbol"] for row in filter_holdings(rows, sort="symbol")],
+                     ["ALPHA", "BRAVO", "CHARLIE"])
+    self.assertEqual([row["symbol"] for row in filter_holdings(rows, sort="symbol", descending=True)],
+                     ["CHARLIE", "BRAVO", "ALPHA"])
+
+  def test_unavailable_numbers_stay_last_after_zero_and_negative_values(self):
+    base = self.rows()[0]
+    for key, field in (("basis", "cost_basis"), ("return", "return")):
+      rows = [dict(base, symbol=symbol, **{field: value}) for symbol, value in
+              (("MISSING", None), ("ZERO", 0), ("NEGATIVE", -10), ("POSITIVE", 10))]
+      for descending, expected in ((False, ["NEGATIVE", "ZERO", "POSITIVE", "MISSING"]),
+                                   (True, ["POSITIVE", "ZERO", "NEGATIVE", "MISSING"])):
+        with self.subTest(column=key, descending=descending):
+          self.assertEqual([row["symbol"] for row in filter_holdings(rows, sort=key, descending=descending)], expected)
+
+  def test_equal_numbers_use_stable_alphabetical_ties_in_both_directions(self):
+    rows = [dict(row, shares=10) for row in self.rows()]
+    for descending in (False, True):
+      self.assertEqual([row["symbol"] for row in filter_holdings(rows, sort="shares", descending=descending)],
+                       ["ALPHA", "BRAVO", "CHARLIE"])
+
+  def test_search_activity_and_position_filters_still_apply_before_sorting(self):
+    rows = self.rows()
+    rows[0].update(is_open=False, activity="closed")
+    original = copy.deepcopy(rows)
+    self.assertEqual(filter_holdings(rows, query=" technology ", activity="closed", sort="basis"), [])
+    self.assertEqual([row["symbol"] for row in filter_holdings(
+        rows, query=" COMPANY ", activity="closed", position="all", sort="basis", descending=False)], ["BRAVO"])
+    self.assertEqual(rows, original)
+
+
 def trade(day, action, shares, price=None):
   return dict(ticker="TEST:NYSE", trade_date=day, action=action, shares=shares, trade_price=price)
 

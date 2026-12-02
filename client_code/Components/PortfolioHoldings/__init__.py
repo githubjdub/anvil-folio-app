@@ -22,9 +22,9 @@ class PortfolioHoldings(PortfolioHoldingsTemplate):
     self.position_dropdown.selected_value = "open"
     self.activity_dropdown.items = [("Any activity", "all")] + [(title, key) for key, title in ACTIVITIES]
     self.activity_dropdown.selected_value = "all"
-    self.sort_dropdown.items = [("Portfolio weight ↓", "value"), ("Symbol A–Z", "symbol"),
-                                ("Price return ↓", "return"), ("Shares ↓", "shares")]
-    self.sort_dropdown.selected_value = "value"
+    self._sort_key = "weight"
+    self._sort_descending = True
+    self._update_sort_headers()
     self.reset_workspace()
 
   def reset_workspace(self):
@@ -148,13 +148,30 @@ class PortfolioHoldings(PortfolioHoldingsTemplate):
     if event.currentTarget.open:
       self.prepare_activity()
 
+  def _update_sort_headers(self):
+    for key, header in (("symbol", self.symbol_header), ("weight", self.weight_header),
+                        ("shares", self.shares_header), ("basis", self.basis_header),
+                        ("value", self.value_header), ("return", self.return_header)):
+      header.attrs["aria-sort"] = (("descending" if self._sort_descending else "ascending")
+                                   if key == self._sort_key else "none")
+
+  def sort_click(self, event):
+    key = event.currentTarget.getAttribute("data-sort")
+    if key == self._sort_key:
+      self._sort_descending = not self._sort_descending
+    else:
+      self._sort_key = key
+      self._sort_descending = key != "symbol"
+    self._update_sort_headers()
+    self._render_table()
+
   def _render_table(self):
     if self._snapshot is None:
       return
     rows = filter_holdings(self._snapshot["rows"], self.search_box.text,
                            self.activity_dropdown.selected_value or "all",
-                           self.sort_dropdown.selected_value or "value",
-                           self.position_dropdown.selected_value or "open")
+                           self._sort_key, self.position_dropdown.selected_value or "open",
+                           descending=self._sort_descending)
     self.holdings_panel.items = [dict(row,
       shares_text=format(row["shares"], ",.8f").rstrip("0").rstrip("."),
       value_text="$%s" % format(row["market_value"], ",.2f"),
@@ -192,7 +209,6 @@ class PortfolioHoldings(PortfolioHoldingsTemplate):
   @handle("search_box", "change")
   @handle("activity_dropdown", "change")
   @handle("position_dropdown", "change")
-  @handle("sort_dropdown", "change")
   def table_filter_change(self, **event_args):
     if self.activity_dropdown.selected_value in ("closed", "mixed"):
       self.position_dropdown.selected_value = "all"

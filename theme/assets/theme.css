@@ -2238,9 +2238,21 @@ input.anvil-role-portfolio-holdings-search:focus-visible { outline: 2px solid va
 .portfolio-holdings-table-scroll { max-width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
 .portfolio-holdings-table { min-width: 1100px; }
 .portfolio-holdings-table-head, .portfolio-holdings-table-row { display: grid; grid-template-columns: minmax(215px, 1.4fr) minmax(115px, .8fr) minmax(220px, 1.35fr) minmax(150px, .95fr) minmax(140px, .95fr) minmax(185px, 1.2fr); align-items: center; }
-.portfolio-holdings-table-head { background: var(--surface-raised); color: var(--muted); font-size: 11px; font-weight: 650; }
+.portfolio-holdings-table-head { align-items: stretch; background: var(--surface-raised); color: var(--muted); font-size: 11px; font-weight: 650; }
 .portfolio-holdings-table-head > *, .portfolio-holdings-table-row > * { padding: 10px 12px; min-width: 0; box-sizing: border-box; }
 .portfolio-holdings-table-head > * + *, .portfolio-holdings-table-row > * + * { border-left: 1px solid var(--line); }
+.portfolio-holdings-table-head > [role="columnheader"] { display: flex; padding: 0; }
+.portfolio-holdings-sort { display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; min-height: 44px; margin: 0; padding: 10px 12px; border: 0; border-radius: 0; background: transparent; color: inherit; font: inherit; line-height: 1.4; text-align: left; cursor: pointer; appearance: none; }
+.portfolio-holdings-sort:hover { background: var(--surface-soft); color: var(--ink); }
+.portfolio-holdings-sort:focus-visible { outline: 2px solid var(--blue); outline-offset: -3px; }
+.portfolio-holdings-sort-arrows { display: inline-flex; flex: 0 0 8px; flex-direction: column; gap: 2px; }
+.portfolio-holdings-sort-arrows::before, .portfolio-holdings-sort-arrows::after { content: ''; width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; opacity: .45; }
+.portfolio-holdings-sort-arrows::before { border-bottom: 4px solid var(--muted); }
+.portfolio-holdings-sort-arrows::after { border-top: 4px solid var(--muted); }
+.portfolio-holdings-table-head [aria-sort="ascending"], .portfolio-holdings-table-head [aria-sort="descending"] { color: var(--ink); }
+.portfolio-holdings-table-head [aria-sort="ascending"] .portfolio-holdings-sort-arrows::before { border-bottom-color: var(--blue); opacity: 1; }
+.portfolio-holdings-table-head [aria-sort="descending"] .portfolio-holdings-sort-arrows::after { border-top-color: var(--blue); opacity: 1; }
+.portfolio-holdings-table-head [aria-sort="ascending"] .portfolio-holdings-sort-arrows::after, .portfolio-holdings-table-head [aria-sort="descending"] .portfolio-holdings-sort-arrows::before { opacity: .18; }
 .portfolio-holdings-table-row { border-top: 1px solid var(--line); font-size: 13px; }
 .portfolio-holdings-table-row:hover { background: var(--surface-soft); }
 .anvil-role-portfolio-holdings-symbol { color: var(--ink); font-size: 14px; font-weight: 750; }

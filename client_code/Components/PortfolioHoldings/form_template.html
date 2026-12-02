@@ -21,11 +21,17 @@
         <anvil-component type="TextBox" name="search_box" prop:placeholder="Search holdings…" prop:tooltip="Search symbol, company or sector" prop:role="portfolio-holdings-search"></anvil-component>
         <anvil-component type="DropDown" name="position_dropdown" prop:tooltip="Show open holdings or all traded securities" prop:role="portfolio-holdings-filter"></anvil-component>
         <anvil-component type="DropDown" name="activity_dropdown" prop:tooltip="Filter logged trade activity" prop:role="portfolio-holdings-filter"></anvil-component>
-        <anvil-component type="DropDown" name="sort_dropdown" prop:tooltip="Sort holdings" prop:role="portfolio-holdings-filter"></anvil-component>
       </div>
       <div class="portfolio-holdings-table-scroll">
         <div class="portfolio-holdings-table" role="table" aria-label="Your portfolio holdings">
-          <div class="portfolio-holdings-table-head" role="row"><span role="columnheader">Security</span><span role="columnheader">Portfolio weight</span><span role="columnheader">Shares owned · quarterly history</span><span role="columnheader">Cost basis</span><span role="columnheader">Market value</span><span role="columnheader">Price return while held</span></div>
+          <div class="portfolio-holdings-table-head" role="row">
+            <span anvil:name="symbol_header" role="columnheader" aria-sort="none"><button type="button" class="portfolio-holdings-sort" data-sort="symbol" title="Sort by security; select again to reverse" anvil:on-dom:click="self.sort_click"><span>Security</span><span class="portfolio-holdings-sort-arrows" aria-hidden="true"></span></button></span>
+            <span anvil:name="weight_header" role="columnheader" aria-sort="descending"><button type="button" class="portfolio-holdings-sort" data-sort="weight" title="Sort by portfolio weight; select again to reverse" anvil:on-dom:click="self.sort_click"><span>Portfolio weight</span><span class="portfolio-holdings-sort-arrows" aria-hidden="true"></span></button></span>
+            <span anvil:name="shares_header" role="columnheader" aria-sort="none"><button type="button" class="portfolio-holdings-sort" data-sort="shares" title="Sort by shares owned; select again to reverse" anvil:on-dom:click="self.sort_click"><span>Shares owned · quarterly history</span><span class="portfolio-holdings-sort-arrows" aria-hidden="true"></span></button></span>
+            <span anvil:name="basis_header" role="columnheader" aria-sort="none"><button type="button" class="portfolio-holdings-sort" data-sort="basis" title="Sort by cost basis; select again to reverse" anvil:on-dom:click="self.sort_click"><span>Cost basis</span><span class="portfolio-holdings-sort-arrows" aria-hidden="true"></span></button></span>
+            <span anvil:name="value_header" role="columnheader" aria-sort="none"><button type="button" class="portfolio-holdings-sort" data-sort="value" title="Sort by market value; select again to reverse" anvil:on-dom:click="self.sort_click"><span>Market value</span><span class="portfolio-holdings-sort-arrows" aria-hidden="true"></span></button></span>
+            <span anvil:name="return_header" role="columnheader" aria-sort="none"><button type="button" class="portfolio-holdings-sort" data-sort="return" title="Sort by price return; select again to reverse" anvil:on-dom:click="self.sort_click"><span>Price return while held</span><span class="portfolio-holdings-sort-arrows" aria-hidden="true"></span></button></span>
+          </div>
           <anvil-component type="RepeatingPanel" name="holdings_panel" prop:item_template="M3_App_1.Components.PortfolioHoldingTableRow" prop:role="portfolio-holdings-table-rows"></anvil-component>
         </div>
       </div>

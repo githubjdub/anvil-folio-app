@@ -335,6 +335,55 @@ class HoldingsSnapshotTests(unittest.TestCase):
         snapshot = functions['build_dashboard'](analysis)
         return form, analysis, snapshot, namespace
 
+    def test_header_clicks_toggle_and_switch_sort_without_loading_history(self):
+        form, analysis, snapshot, namespace = self.fixture()
+        base = snapshot['rows'][0]
+        snapshot['rows'] = [dict(base, symbol='ALPHA', weight=.2, **{'return': -.1}),
+                            dict(base, symbol='BRAVO', weight=.8, **{'return': .2})]
+        form.set_startup_snapshot(snapshot)
+        def symbols():
+            return [row['symbol'] for row in form.holdings_panel.items]
+        def click(key):
+            form.sort_click(SimpleNamespace(currentTarget=SimpleNamespace(getAttribute=lambda name: key)))
+        self.assertEqual(symbols(), ['BRAVO', 'ALPHA'])
+        self.assertEqual(form.weight_header.attrs['aria-sort'], 'descending')
+        click('weight')
+        self.assertEqual(symbols(), ['ALPHA', 'BRAVO'])
+        self.assertEqual(form.weight_header.attrs['aria-sort'], 'ascending')
+        click('symbol')
+        self.assertEqual(symbols(), ['ALPHA', 'BRAVO'])
+        self.assertEqual(form.symbol_header.attrs['aria-sort'], 'ascending')
+        self.assertEqual(form.weight_header.attrs['aria-sort'], 'none')
+        click('symbol')
+        self.assertEqual(symbols(), ['BRAVO', 'ALPHA'])
+        self.assertEqual(form.symbol_header.attrs['aria-sort'], 'descending')
+        click('return')
+        self.assertEqual(symbols(), ['BRAVO', 'ALPHA'])
+        self.assertEqual(form.return_header.attrs['aria-sort'], 'descending')
+        self.assertEqual(form.symbol_header.attrs['aria-sort'], 'none')
+        self.assertEqual(form.value_label.text, '$110.00')
+        self.assertEqual(namespace['history_imports'], [])
+
+    def test_sort_order_survives_filters_and_snapshot_refresh(self):
+        form, analysis, snapshot, namespace = self.fixture()
+        base = snapshot['rows'][0]
+        snapshot['rows'] = [dict(base, symbol='BRAVO', shares=20), dict(base, symbol='ALPHA', shares=2)]
+        form.set_startup_snapshot(snapshot)
+        event = SimpleNamespace(currentTarget=SimpleNamespace(getAttribute=lambda name: 'shares'))
+        form.sort_click(event)
+        form.sort_click(event)
+        form.search_box.text = 'BRAVO'
+        form.table_filter_change()
+        self.assertEqual([row['symbol'] for row in form.holdings_panel.items], ['BRAVO'])
+        form.search_box.text = ''
+        form.table_filter_change()
+        updated = copy.deepcopy(snapshot)
+        updated['rows'][0]['shares'] = 1
+        form.set_startup_snapshot(updated)
+        self.assertEqual([row['symbol'] for row in form.holdings_panel.items], ['BRAVO', 'ALPHA'])
+        self.assertEqual(form.shares_header.attrs['aria-sort'], 'ascending')
+        self.assertEqual(namespace['history_imports'], [])
+
     def test_closed_activity_does_not_delay_values_and_background_preparation_is_reused(self):
         form, analysis, snapshot, namespace = self.fixture()
         snapshot['activity_groups'] = [dict(key='opened', title='Opened', symbols=['TEST'])]

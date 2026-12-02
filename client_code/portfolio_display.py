@@ -29,19 +29,20 @@ def display_share_history(history):
   ) for item in history]
 
 
-def filter_holdings(rows, query="", activity="all", sort="value", position="open"):
-  """Filters affect the table alone; total portfolio market value stays fixed."""
+def filter_holdings(rows, query="", activity="all", sort="value", position="open", descending=None):
+  """Sort table values, keeping unavailable numbers last in either direction."""
   query = str(query or "").strip().lower()
   filtered = [row for row in rows
               if (not query or query in (row["symbol"] + " " + row["company_name"]
                                          + " " + row["sector"]).lower())
               and (activity == "all" or row["activity"] == activity)
               and (position == "all" or row["is_open"])]
+  if descending is None:
+    descending = sort != "symbol"
   if sort == "symbol":
-    return sorted(filtered, key=lambda row: row["symbol"])
-  if sort == "return":
-    return sorted(filtered, key=lambda row: (row["return"] is None,
-                  -(row["return"] or 0), row["symbol"]))
-  if sort == "shares":
-    return sorted(filtered, key=lambda row: (-row["shares"], row["symbol"]))
-  return sorted(filtered, key=lambda row: (-row["market_value"], row["symbol"]))
+    return sorted(filtered, key=lambda row: row["symbol"], reverse=descending)
+  field = {"weight": "weight", "return": "return", "shares": "shares",
+           "basis": "cost_basis"}.get(sort, "market_value")
+  direction = -1 if descending else 1
+  return sorted(filtered, key=lambda row: (row[field] is None,
+                direction * (row[field] or 0), row["symbol"]))
