@@ -20,7 +20,7 @@ const historyDays = Number(process.env.FOLIO_BENCHMARK_DAYS || 1825);
 const reportPath = process.argv[2] || '/tmp/folio-mobile-startup-results.json';
 const report = {
   settings: {viewport: {width:393, height:851}, device_scale_factor:3,
-    mobile:true, touch:true, latency_ms:150, download_bits_per_second:1600000,
+    mobile:true, touch:true, fresh_tab_per_run:true, latency_ms:150, download_bits_per_second:1600000,
     upload_bits_per_second:750000, cpu_slowdown:4},
   scope: 'Headless Chromium in the agent environment, simulated mobile connection and CPU. Not a measurement on an actual iPhone or the production host. Synthetic saved portfolio; no external market fetches.',
   milestones: {portfolio_frame:'Paint opportunity after the portfolio Form attaches (framework opening screen cleared).',
@@ -32,6 +32,12 @@ const report = {
 const sanitize = value => String(value).replaceAll(password,'[password]').replaceAll(email,'[fixture]')
   .replace(/[\w.+-]+@[\w.-]+/g,'[email]')
   .replace(/https?:\/\/[^\s"'<>]+/g,'[URL]');
+function configurePage(target) {
+  target.setDefaultTimeout(30000);
+  target.on('pageerror',e=>console.log('PAGE_ERROR '+sanitize(e.message)));
+  target.on('console',msg=>{if(msg.type()==='error')console.log('CONSOLE_ERROR '+sanitize(msg.text()).slice(0,1200));});
+  return target;
+}
 function cli(args, stdin) {
   let result=spawnSync('anvil',args,{input:stdin,encoding:'utf8',timeout:90000,maxBuffer:8*1024*1024});
   // REPL workers can disconnect while an earlier worker is being released.
@@ -53,7 +59,7 @@ function fixtureAction(action) {
 }
 function save() { fs.writeFileSync(reportPath,JSON.stringify(report,null,2)+'\n'); }
 function sourceHashes() {
-  return Object.fromEntries(['client_code/Router/__init__.py', 'client_code/Router/form_template.html', 'client_code/Form1/__init__.py', 'client_code/portfolio_charts.py', 'server_code/portfolios.py', 'anvil.yaml'].map(name => [
+  return Object.fromEntries(['client_code/Router/__init__.py', 'client_code/Router/form_template.html', 'client_code/Form1/__init__.py', 'client_code/portfolio_charts.py', 'server_code/portfolios.py', 'anvil.yaml', 'client_code/Form1/form_template.html', 'theme/assets/theme.css'].map(name => [
     name, fs.existsSync(name) ? createHash('sha256').update(fs.readFileSync(name)).digest('hex') : null
   ]));
 }
@@ -89,13 +95,17 @@ async function login() {
   }
 }
 async function measure(label, samples, empty=false, desktop=false) {
-  const cdp=await context.newCDPSession(page);
-  await cdp.send('Network.enable');
-  await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:desktop ? 0 : 150,
-    downloadThroughput:desktop ? -1 : 1600000/8,uploadThroughput:desktop ? -1 : 750000/8,connectionType:desktop ? 'ethernet' : 'cellular4g'});
-  await cdp.send('Emulation.setCPUThrottlingRate',{rate:desktop ? 1 : 4});
   for(let sample=1;sample<=samples;sample++) {
     for(const cache of ['cold','warm']) {
+      // Release the previous app heap. Keep this context's HTTP cache and
+      // remembered sign-in, as when opening a new tab in the same browser.
+      await page.close();
+      page=configurePage(await context.newPage());
+      const cdp=await context.newCDPSession(page);
+      await cdp.send('Network.enable');
+      await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:desktop ? 0 : 150,
+        downloadThroughput:desktop ? -1 : 1600000/8,uploadThroughput:desktop ? -1 : 750000/8,connectionType:desktop ? 'ethernet' : 'cellular4g'});
+      await cdp.send('Emulation.setCPUThrottlingRate',{rate:desktop ? 1 : 4});
       if(cache==='cold') await cdp.send('Network.clearBrowserCache');
       console.log(`Measuring ${label} ${cache} sample ${sample}...`);
       await navigate();
@@ -125,12 +135,11 @@ async function measure(label, samples, empty=false, desktop=false) {
       console.log(JSON.stringify({label,cache,sample,marks:data.marks,paints:data.paints,visible_frames:data.visible_frames,summary:data.summary,holdings:data.holdings}));
       // End this navigation after its requested milestones. Verify full
       // history and chart interactions with the separate verify command.
-      await page.goto('about:blank');
+      await cdp.detach();
+      await page.close();
+      page=configurePage(await context.newPage());
     }
   }
-  await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
-  await cdp.send('Emulation.setCPUThrottlingRate',{rate:1});
-  await cdp.detach();
 }
 async function observeFirstScreen(targetContext) {
   await targetContext.addInitScript(() => {
@@ -161,9 +170,9 @@ async function measureEmpty(label,samples,desktop=false) {
   await page.close();
   context=await browser.newContext(desktop ? {viewport:{width:1440,height:900}} : {viewport:{width:393,height:851},deviceScaleFactor:3,isMobile:true,hasTouch:true});
   await observeFirstScreen(context);
-  page=await context.newPage();
+  page=configurePage(await context.newPage());
   try { await measure(label,samples,true,desktop); }
-  finally { await context.close(); context=previousContext; page=await context.newPage(); }
+  finally { await context.close(); context=previousContext; page=configurePage(await context.newPage()); }
 }
 async function verify() {
   await navigate();
@@ -190,14 +199,11 @@ async function main() {
   if(!appUrl) throw new Error('No environment URL returned');
   fixtureAction('create');
   report.fixture=fixture;
-  browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+  browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-features=BackForwardCache']});
   report.browser=browser.version();
   context=await browser.newContext({viewport:{width:393,height:851},deviceScaleFactor:3,isMobile:true,hasTouch:true});
   await observeFirstScreen(context);
-  page=await context.newPage();
-  page.setDefaultTimeout(30000);
-  page.on('pageerror',e=>console.log('PAGE_ERROR '+sanitize(e.message)));
-  page.on('console',msg=>{if(msg.type()==='error')console.log('CONSOLE_ERROR '+sanitize(msg.text()).slice(0,1200));});
+  page=configurePage(await context.newPage());
   await login();
   console.log('READY: send a JSON measure command.');
   for await(const line of input) {

@@ -897,7 +897,7 @@ class Form1(Form1Template):
       (self.pdf_start_page_box.text, "start", 1),
       (self.pdf_end_page_box.text, "end", None),
     ):
-      text = str(value or "").strip()
+      text = str("" if value is None else value).strip()
       if not text:
         pages.append(default)
         continue

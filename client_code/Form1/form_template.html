@@ -115,7 +115,7 @@
       <div class="portfolio-library-controls">
       <div class="portfolio-save-row">
         <div class="portfolio-name-field">
-          <anvil-component type="m3._Components.TextInput.TextBox" name="portfolio_name_box" prop:label="Portfolio name" prop:text="My portfolio" prop:placeholder="e.g. Long-term investments" prop:appearance="outlined" prop:role="portfolio-name"></anvil-component>
+          <label class="folio-input-label"><span>Portfolio name</span><anvil-component type="TextBox" name="portfolio_name_box" prop:text="My portfolio" prop:placeholder="e.g. Long-term investments" bind:role="['portfolio-name', 'folio-input']" prop:spacing_above="none" prop:spacing_below="none"></anvil-component></label>
         </div>
 
         <anvil-component type="Button" name="new_portfolio_button" prop:text="New portfolio" prop:icon="fa:plus" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
@@ -157,7 +157,7 @@
           </div>
           <div class="assumption-row">
             <div><label>Risk-free rate</label><p>Annual rate used for daily excess returns.</p></div>
-            <div class="rate-input"><anvil-component type="m3._Components.TextInput.TextBox" name="risk_free_box" prop:text="4.50" prop:type="number" prop:appearance="outlined" prop:role="rate-field"></anvil-component><span>%</span></div>
+            <div class="rate-input"><anvil-component type="TextBox" name="risk_free_box" prop:tooltip="Risk-free rate (%)" prop:text="4.50" prop:type="number" bind:role="['rate-field', 'folio-input']" prop:spacing_above="none" prop:spacing_below="none"></anvil-component><span>%</span></div>
           </div>
           </div>
         </details>
@@ -189,8 +189,8 @@
               <div class="image-import-actions"><anvil-component type="FileLoader" name="holdings_image_loader" prop:text="Choose PDF / image" prop:file_types="application/pdf,.pdf,image/png,image/jpeg,image/webp,image/bmp" prop:multiple="false" prop:show_state="true" prop:role="holdings-image-loader"></anvil-component><anvil-component type="Button" name="read_image_button" prop:text="Read file" prop:icon="fa:file-text-o" prop:role="folio-filled" prop:spacing_above="none" prop:spacing_below="none"></anvil-component><anvil-component type="Button" name="clear_image_import_button" prop:text="Clear import" prop:spacing_above="none" prop:spacing_below="none"></anvil-component></div>
               <div anvil:name="pdf_import_options" class="pdf-import-options">
                 <p class="image-import-help">Choose the pages containing holdings or trades. A blank end page reads up to five pages from your start page. Read up to 20 pages at a time; you can import another range afterward.</p>
-                <div class="pdf-import-page-range"><anvil-component type="m3._Components.TextInput.TextBox" name="pdf_start_page_box" prop:label="From page" prop:text="1" prop:type="number" prop:appearance="outlined" prop:role="holding-field"></anvil-component><anvil-component type="m3._Components.TextInput.TextBox" name="pdf_end_page_box" prop:label="Through page" prop:type="number" prop:placeholder="Next 5 pages" prop:appearance="outlined" prop:role="holding-field"></anvil-component></div>
-                <anvil-component type="m3._Components.TextInput.TextBox" name="pdf_password_box" prop:label="PDF password (optional)" prop:hide_text="true" prop:appearance="outlined" prop:role="pdf-password-field"></anvil-component>
+                <div class="pdf-import-page-range"><label class="folio-input-label"><span>From page</span><anvil-component type="TextBox" name="pdf_start_page_box" prop:text="1" prop:type="number" bind:role="['holding-field', 'folio-input']" prop:spacing_above="none" prop:spacing_below="none"></anvil-component></label><label class="folio-input-label"><span>Through page</span><anvil-component type="TextBox" name="pdf_end_page_box" prop:type="number" prop:placeholder="Next 5 pages" bind:role="['holding-field', 'folio-input']" prop:spacing_above="none" prop:spacing_below="none"></anvil-component></label></div>
+                <label class="folio-input-label"><span>PDF password (optional)</span><anvil-component type="TextBox" name="pdf_password_box" prop:hide_text="true" bind:role="['pdf-password-field', 'folio-input']" prop:spacing_above="none" prop:spacing_below="none"></anvil-component></label>
                 <p class="image-import-help">PDF passwords are used only in your browser to open the file.</p>
               </div>
               <anvil-component type="Image" name="holdings_image_preview" prop:height="150px" prop:display_mode="shrink_to_fit" prop:alt_text="Holdings image selected for import" prop:role="holdings-image-preview"></anvil-component>

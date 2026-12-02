@@ -591,5 +591,25 @@ class RefreshTests(unittest.TestCase):
         self.assertFalse(h.form._busy)
 
 
+class StartupInputCompatibilityTests(unittest.TestCase):
+    def test_pdf_page_range_rejects_zero_from_number_fields(self):
+        form = WorkspaceHarness(defer_load=True).form
+        for first, last in ((0, None), ('0', ''), (1, 0), ('1', '0')):
+            with self.subTest(first=first, last=last):
+                form.pdf_start_page_box.text = first
+                form.pdf_end_page_box.text = last
+                with self.assertRaisesRegex(ValueError, 'greater than zero'):
+                    form._read_pdf_page_range()
+
+    def test_pdf_page_range_preserves_blank_defaults_and_numeric_ranges(self):
+        form = WorkspaceHarness(defer_load=True).form
+        for first, last, expected in ((None, None, (1, None)), ('', '', (1, None)),
+                                      (3, 7, (3, 7)), ('3', '7', (3, 7))):
+            with self.subTest(first=first, last=last):
+                form.pdf_start_page_box.text = first
+                form.pdf_end_page_box.text = last
+                self.assertEqual(form._read_pdf_page_range(), expected)
+
+
 if __name__ == '__main__':
     unittest.main()

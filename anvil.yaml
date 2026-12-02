@@ -839,8 +839,13 @@ native_deps:
         }
         var router = document.querySelector(".share-router");
         if (router) {
-          // Keep the moving bar at the same point when the Router takes over.
-          router.style.setProperty("--folio-opening-delay", -(performance.now() - started) + "ms");
+          // Use the animation's real start time, which can follow DOM insertion.
+          var progress = screen.querySelector(".folio-opening-progress");
+          var animation = document.getAnimations && document.getAnimations().find(function (item) {
+            return item.effect && item.effect.target === progress && item.animationName === "folio-opening-sweep";
+          });
+          var phaseStart = animation && typeof animation.startTime === "number" ? animation.startTime : started;
+          router.style.setProperty("--folio-opening-delay", -(performance.now() - phaseStart) + "ms");
           screen.remove();
           template.remove();
           observer.disconnect();

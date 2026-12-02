@@ -174,6 +174,13 @@ button.anvil-role-share-tool { min-height: 36px; margin: 0; padding: 6px 10px; f
 :where(.portfolio-app) .anvil-role-folio-filled > button:enabled:hover { background: var(--mint-strong); filter: brightness(.94); }
 :where(.portfolio-app) .anvil-role-share-action > button { min-height: 40px; padding: 8px 14px; border-radius: 9px; font-size: 13px; white-space: nowrap; }
 :where(.portfolio-app) .anvil-role-import-toggle > button { min-width: 118px; white-space: nowrap; }
+/* Startup inputs use the built-in controls; labels remain associated in HTML. */
+.folio-input-label { display: flex; flex-direction: column; gap: 6px; margin: 0; min-width: 0; color: var(--muted); font-size: 12px; font-weight: 500; }
+input.anvil-role-folio-input { box-sizing: border-box; width: 100%; min-height: 44px; margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); color: var(--ink); font-family: inherit; font-size: 14px; line-height: 22px; box-shadow: none; }
+input.anvil-role-folio-input:focus { border-color: var(--mint-strong); outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+input.anvil-role-folio-input:disabled { opacity: .55; }
+input.anvil-role-folio-input.anvil-role-rate-field { text-align: right; }
+@media (max-width: 620px) { input.anvil-role-folio-input { font-size: 16px; } }
 .portfolio-topbar { min-height: 76px; padding: 0 5.5vw; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(0, 0, 0, .18); background: var(--canvas); }
 .brand-lockup, .topbar-status, .readout-meta, .detail-heading, .detail-row, .card-heading, .assumption-row, .hero-note, .portfolio-footer { display: flex; align-items: center; }
 .brand-lockup { gap: 11px; }
