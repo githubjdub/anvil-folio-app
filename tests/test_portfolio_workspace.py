@@ -189,6 +189,35 @@ class WorkspaceHarness:
                 after_frame=lambda *a: None, complete=lambda: None),
         }
         def import_client(name, globals=None, locals=None, fromlist=(), level=0):
+            if level and name == '' and 'portfolio_actions' in fromlist:
+                self.imported_client_modules.append('portfolio_actions')
+                action_path = APP / 'client_code/portfolio_actions.py'
+                action_tree = ast.parse(action_path.read_text())
+                action_tree.body = [node for node in action_tree.body if isinstance(node, ast.FunctionDef)]
+                # Execute the real functions with the same Anvil boundaries
+                # as the Form, so validation and saving remain under test.
+                exec(compile(action_tree, str(action_path), 'exec'), namespace)
+                return SimpleNamespace(portfolio_actions=SimpleNamespace(**namespace))
+            if level and name == 'portfolio_sections':
+                helpers = runpy.run_path(str(APP / 'client_code/portfolio_sections.py'))
+                def create_section(key, owner):
+                    form_name = {'transactions': 'TransactionEditor', 'allocation': 'AllocationView',
+                                 'performance': 'PerformanceView'}[key]
+                    folder = APP / 'client_code/Components' / form_name
+                    section_names = Names((folder / 'form_template.html').read_text())
+                    class SectionTemplate(Control):
+                        def __init__(section, **properties):
+                            super().__init__()
+                            for component in section_names.names:
+                                setattr(section, component, Control())
+                            section.dom_nodes = {name: Node() for name in section_names.dom_nodes}
+                    section_tree = ast.parse((folder / '__init__.py').read_text())
+                    section_tree.body = [node for node in section_tree.body if isinstance(node, ast.ClassDef)]
+                    section_ns = {form_name + 'Template': SectionTemplate}
+                    exec(compile(section_tree, str(folder), 'exec'), section_ns)
+                    return section_ns[form_name](owner)
+                return SimpleNamespace(create_section=create_section,
+                                       initialize_section=helpers['initialize_section'])
             if level and name in ('analysis_selection', 'transaction_groups', 'HoldingRow',
                                    'Components.TransactionYearGroup'):
                 self.imported_client_modules.append(name)
@@ -220,6 +249,10 @@ class WorkspaceHarness:
         self.form = form = cls(defer_load=defer_load)
         if defer_load:
             return
+        # Existing editing tests exercise mounted views. Startup tests use
+        # defer_load=True and mount each real section only when requested.
+        for section in ('transactions', 'allocation', 'performance'):
+            form._ensure_section(section)
         form._current_portfolio = Portfolio('p1') if saved else None
         form._portfolio_dirty = True
         form._readout_page = form._portfolio_readout_page = 'allocation'
@@ -594,6 +627,7 @@ class RefreshTests(unittest.TestCase):
 class StartupInputCompatibilityTests(unittest.TestCase):
     def test_pdf_page_range_rejects_zero_from_number_fields(self):
         form = WorkspaceHarness(defer_load=True).form
+        form._ensure_section('transactions')
         for first, last in ((0, None), ('0', ''), (1, 0), ('1', '0')):
             with self.subTest(first=first, last=last):
                 form.pdf_start_page_box.text = first
@@ -603,6 +637,7 @@ class StartupInputCompatibilityTests(unittest.TestCase):
 
     def test_pdf_page_range_preserves_blank_defaults_and_numeric_ranges(self):
         form = WorkspaceHarness(defer_load=True).form
+        form._ensure_section('transactions')
         for first, last, expected in ((None, None, (1, None)), ('', '', (1, None)),
                                       (3, 7, (3, 7)), ('3', '7', (3, 7))):
             with self.subTest(first=first, last=last):

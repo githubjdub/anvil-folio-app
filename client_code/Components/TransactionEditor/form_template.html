@@ -1,0 +1,56 @@
+<div class="portfolio-section-content">
+  <div class="transaction-workspace">
+  <div class="section-intro">
+    <div class="section-index">01</div>
+    <div><h2>Log your activity</h2><p>Add buys and sells separately. Collapse a transaction to keep its summary in view.</p></div>
+  </div>
+
+  <div class="transaction-scroll-region" tabindex="0" role="region" aria-label="Transaction editor">
+  <section class="panel-card holdings-card">
+    <div class="card-heading">
+      <div><h3>Transactions</h3><p>Use US-listed stocks and ETFs quoted in USD.</p></div>
+      <anvil-component type="Button" name="sample_button" prop:text="Try a sample" prop:icon="fa:flask" prop:role="quiet-action" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
+    </div>
+    <section class="holdings-image-import" aria-label="Import holdings from a file">
+      <div class="image-import-heading"><div><h4>Bring your holdings with you</h4><p>Read a broker PDF, screenshot, or photo, then review the positions.</p></div><div class="image-import-toggle"><anvil-component type="Button" name="toggle_image_import_button" prop:text="Import file" prop:icon="fa:upload" prop:font_size="13" bind:role="['import-toggle', 'folio-outlined']" prop:spacing_above="none" prop:spacing_below="none"></anvil-component><span class="feature-beta-badge" title="Work in progress">Beta</span></div></div>
+      <div anvil:name="image_import_region" class="image-import-body">
+        <p class="image-import-help">Use a broker PDF or a clear image with column headings and share quantities visible. PDF, PNG, JPEG, WebP, or BMP · Up to 10 MB. Your browser reads the file; only detected text is sent to organize positions. The original file is not saved to your portfolio.</p>
+        <div class="image-import-actions"><anvil-component type="FileLoader" name="holdings_image_loader" prop:text="Choose PDF / image" prop:file_types="application/pdf,.pdf,image/png,image/jpeg,image/webp,image/bmp" prop:multiple="false" prop:show_state="true" prop:role="holdings-image-loader"></anvil-component><anvil-component type="Button" name="read_image_button" prop:text="Read file" prop:icon="fa:file-text-o" prop:role="folio-filled" prop:spacing_above="none" prop:spacing_below="none"></anvil-component><anvil-component type="Button" name="clear_image_import_button" prop:text="Clear import" prop:spacing_above="none" prop:spacing_below="none"></anvil-component></div>
+        <div anvil:name="pdf_import_options" class="pdf-import-options">
+          <p class="image-import-help">Choose the pages containing holdings or trades. A blank end page reads up to five pages from your start page. Read up to 20 pages at a time; you can import another range afterward.</p>
+          <div class="pdf-import-page-range"><label class="folio-input-label"><span>From page</span><anvil-component type="TextBox" name="pdf_start_page_box" prop:text="1" prop:type="number" bind:role="['holding-field', 'folio-input']" prop:spacing_above="none" prop:spacing_below="none"></anvil-component></label><label class="folio-input-label"><span>Through page</span><anvil-component type="TextBox" name="pdf_end_page_box" prop:type="number" prop:placeholder="Next 5 pages" bind:role="['holding-field', 'folio-input']" prop:spacing_above="none" prop:spacing_below="none"></anvil-component></label></div>
+          <label class="folio-input-label"><span>PDF password (optional)</span><anvil-component type="TextBox" name="pdf_password_box" prop:hide_text="true" bind:role="['pdf-password-field', 'folio-input']" prop:spacing_above="none" prop:spacing_below="none"></anvil-component></label>
+          <p class="image-import-help">PDF passwords are used only in your browser to open the file.</p>
+        </div>
+        <anvil-component type="Image" name="holdings_image_preview" prop:height="150px" prop:display_mode="shrink_to_fit" prop:alt_text="Holdings image selected for import" prop:role="holdings-image-preview"></anvil-component>
+        <div anvil:name="image_import_status_region" class="image-import-status" role="status" aria-live="polite"><anvil-component type="Label" name="image_import_status_label" prop:role="portfolio-help" prop:spacing_above="none" prop:spacing_below="none"></anvil-component></div>
+        <div anvil:name="image_import_review_region" class="image-import-review">
+          <div class="image-review-heading"><h4>Review detected positions</h4><anvil-component type="Label" name="image_import_count_label" prop:role="portfolio-help" prop:spacing_above="none" prop:spacing_below="none"></anvil-component></div>
+          <anvil-component type="Label" name="image_import_warnings_label" prop:role="import-warnings" prop:spacing_above="none" prop:spacing_below="small"></anvil-component>
+          <p class="image-import-help">Check every row before importing. A holdings snapshot becomes a Buy on the date its share quantities were current; it starts performance tracking there and does not reconstruct earlier trades or dividends. Use actual trade dates only for a transaction history. Purchase prices are filled only from labelled purchase cost or average cost, never the current quote.</p>
+          <div class="image-import-settings"><div><div class="portfolio-field-caption">Snapshot / fallback date</div><anvil-component type="DatePicker" name="image_import_date_picker" prop:role="date-field" prop:tooltip="Used for rows without a date. For current holdings, choose the date these quantities apply to."></anvil-component></div><div><div class="portfolio-field-caption">Import into this portfolio</div><anvil-component type="DropDown" name="image_import_mode_dropdown" prop:role="portfolio-picker"></anvil-component></div></div>
+          <anvil-component type="RepeatingPanel" name="image_import_rows_panel" prop:item_template="M3_App_1.Components.ImportedHoldingRow"></anvil-component>
+          <p class="image-import-help">Leave purchase price blank to use the date's closing price, or the latest regular-session quote for today. Uncheck anything you do not want to import. Adding rows leaves your existing transactions in place. Sync supports up to 25 different securities per portfolio.</p>
+          <anvil-component type="Button" name="apply_image_import_button" prop:text="Add selected rows" prop:icon="fa:list-ul" prop:role="folio-filled" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
+        </div>
+      </div>
+    </section>
+    <p class="transaction-price-help">Price per share is optional. Enter what you paid or received, or leave it blank to use that day's close (the latest regular-session quote for today).</p>
+    <div class="transaction-view-toolbar">
+      <div class="transaction-view-choice"><div class="portfolio-field-caption">Transaction view</div><anvil-component type="DropDown" name="transaction_view_dropdown" prop:tooltip="Group transactions by familiar date sections, by year, by security, or in their original entry order" prop:role="portfolio-picker"></anvil-component></div>
+      <anvil-component type="Button" name="regroup_button" prop:text="Regroup" prop:icon="fa:sort-amount-desc" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
+      <anvil-component type="Button" name="collapse_prior_years_button" prop:text="Collapse prior years" prop:visible="false" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
+      <anvil-component type="Button" name="collapse_all_button" prop:text="Collapse sections" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
+      <anvil-component type="Button" name="expand_all_button" prop:text="Expand sections" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
+    </div>
+    <anvil-component type="Label" name="transaction_view_help" prop:role="portfolio-help" prop:spacing_above="none" prop:spacing_below="small"></anvil-component>
+    <div anvil:name="transactions_empty_region" class="transactions-empty-state"><div class="transactions-empty-mark" aria-hidden="true">+</div><h4>Your portfolio starts here</h4><p>Add a stock or ETF and enter your first buy or sell. Your portfolio will contain only the securities you add.</p></div>
+    <anvil-component type="RepeatingPanel" name="holdings_panel" prop:item_template="M3_App_1.HoldingRow" prop:role="holdings-list"></anvil-component>
+    <anvil-component type="RepeatingPanel" name="transaction_years_panel" prop:item_template="M3_App_1.Components.TransactionYearGroup" prop:role="transaction-year-list" prop:visible="false"></anvil-component>
+    <div class="add-holding-row">
+      <anvil-component type="Button" name="add_button" prop:text="Add A Security!" prop:icon="fa:plus" bind:role="['add-holding-action', 'folio-outlined']" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
+    </div>
+  </section>
+  </div>
+  </div>
+</div>

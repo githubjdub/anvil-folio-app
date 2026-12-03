@@ -178,7 +178,7 @@ class StartupValuesTests(unittest.TestCase):
         self.assertTrue(h.form._busy)
         self.assertTrue(h.form._startup_loading)
         self.assertIn('overview', h.rendered)
-        self.assertEqual(h.form.transaction_years_panel.items_assignments, 0)
+        self.assertFalse(hasattr(h.form, 'transaction_years_panel'))
         self.assertIn('Loading chart history', h.form.readout_tab_context.text)
         resets = h.form.portfolio_holdings_form.reset_count
         # A repeated show event cannot schedule another startup/history load.

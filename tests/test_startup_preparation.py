@@ -1,5 +1,6 @@
 """Startup work is reused, while account changes and editable drafts stay safe."""
 import ast
+import builtins
 from datetime import date
 from pathlib import Path
 from types import SimpleNamespace
@@ -30,6 +31,15 @@ def workspace_methods(user, call=None):
                     startup_performance=SimpleNamespace(mark=lambda *a: None),
                     anvil=SimpleNamespace(users=SimpleNamespace(get_user=user),
                                                      server=SimpleNamespace(call=call)))
+    def import_client(name, globals=None, locals=None, fromlist=(), level=0):
+        if level and 'portfolio_actions' in fromlist:
+            action_path = APP / 'client_code/portfolio_actions.py'
+            actions = ast.parse(action_path.read_text())
+            actions.body = [node for node in actions.body if isinstance(node, ast.FunctionDef)]
+            exec(compile(actions, str(action_path), 'exec'), namespace)
+            return SimpleNamespace(portfolio_actions=SimpleNamespace(**namespace))
+        return builtins.__import__(name, globals, locals, fromlist, level)
+    namespace['__builtins__'] = dict(vars(builtins), __import__=import_client)
     exec(compile(ast.Module(body=[cls], type_ignores=[]), str(path), 'exec'), namespace)
     form = namespace['Form1']()
     form._busy = False
@@ -46,6 +56,7 @@ def workspace_methods(user, call=None):
     form._dirty_readout_pages = set()
     form._plot_sizes = {}
     form._page_charts = lambda page: []
+    form._ensure_section = lambda page: None
     form.portfolio_holdings_form = SimpleNamespace(prepare_activity=lambda: None)
     form._ensure_transaction_rows = lambda: None
     def run_idle():
@@ -59,6 +70,39 @@ def workspace_methods(user, call=None):
 
 
 class StartupPreparationTests(unittest.TestCase):
+    def test_opening_view_has_no_hidden_editors_or_action_imports(self):
+        h = WorkspaceHarness(defer_load=True)
+        self.assertEqual(h.form._sections, {})
+        for control in ('holdings_image_loader', 'transaction_years_panel',
+                        'performance_plot', 'comparison_start_picker', 'security_panel'):
+            self.assertFalse(hasattr(h.form, control))
+        self.assertNotIn('portfolio_actions', h.imported_client_modules)
+
+    def test_first_transaction_visit_mounts_once_and_preserves_unsubmitted_inputs(self):
+        h = WorkspaceHarness(defer_load=True, transaction_render=True)
+        form = h.form
+        form._startup_loading = form._busy = False
+        form.transactions_tab_click()
+        editor = form._sections['transactions']
+        form.pdf_start_page_box.text = '3'
+        form.pdf_password_box.text = 'unsent example password'
+        form.overview_tab_click()
+        form.transactions_tab_click()
+        self.assertIs(form._sections['transactions'], editor)
+        self.assertEqual(form.transactions_column.children, [editor])
+        self.assertEqual(form.pdf_start_page_box.text, '3')
+        self.assertEqual(form.pdf_password_box.text, 'unsent example password')
+
+    def test_chart_controls_start_with_the_history_available_at_mount_time(self):
+        h = WorkspaceHarness(defer_load=True)
+        form = h.form
+        form._history = {'series': [{'date': '2026-10-01'}, {'date': '2026-12-03'}]}
+        form._ensure_section('performance')
+        self.assertEqual(form.comparison_start_picker.date, date(2026, 10, 1))
+        self.assertEqual(form.comparison_end_picker.date, date(2026, 12, 3))
+        self.assertEqual(form.timeframe_dropdown.selected_value, '3Y')
+        self.assertNotIn('transactions', form._sections)
+
     def test_initial_construction_does_not_mount_hidden_tools(self):
         h = WorkspaceHarness(defer_load=True)
         self.assertEqual(h.tools_created, [])

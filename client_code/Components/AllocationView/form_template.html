@@ -1,0 +1,49 @@
+<div class="portfolio-section-content">
+<div class="detail-heading allocation-heading">
+  <h3><anvil-component type="Label" name="allocation_legend_label" prop:text="Sector allocation" prop:role="allocation-chart-title" prop:spacing_above="none" prop:spacing_below="none"></anvil-component></h3>
+  <div class="allocation-view-control"><span>View</span><anvil-component type="DropDown" name="allocation_view_dropdown" prop:role="portfolio-picker" prop:tooltip="Show sectors or individual securities"></anvil-component></div>
+</div>
+<div class="allocation-comparison-grid" anvil:on-dom:mouseleave="self.allocation_hover_leave">
+  <section class="detail-card allocation-table-card" aria-label="Allocation weights and changes">
+    <div class="allocation-table-heading"><anvil-component type="DropDown" name="allocation_quarter_dropdown" prop:role="allocation-snapshot-picker" prop:tooltip="Choose a quarter or the latest snapshot"></anvil-component><span>Weight</span><span>Change</span></div>
+    <anvil-component type="Label" name="sector_empty_label" prop:text="Refresh your portfolio to see its allocation." prop:role="portfolio-help"></anvil-component>
+    <anvil-component type="RepeatingPanel" name="sector_panel" prop:item_template="M3_App_1.Components.SectorAllocationRow"></anvil-component>
+    <anvil-component type="Label" name="allocation_change_label" prop:role="allocation-caption" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
+  </section>
+  <section class="detail-card allocation-history-card" aria-label="Allocation history">
+    <anvil-component type="M3_App_1.Components.LazyPlot" name="allocation_history_plot" prop:height="440px" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
+    <anvil-component type="Label" name="allocation_history_title_label" prop:text="Sector allocation over time" prop:visible="false"></anvil-component>
+    <anvil-component type="Label" name="allocation_history_status_label" prop:role="allocation-caption" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
+  </section>
+</div>
+<anvil-component type="Label" name="sector_period_label" prop:role="allocation-caption" prop:spacing_above="none" prop:spacing_below="none"></anvil-component>
+<details class="detail-card allocation-notes"><summary>Portfolio totals &amp; methodology</summary>
+  <div class="structure-summary allocation-summary">
+    <div><span>Position value</span><anvil-component type="Label" name="allocation_value_label" prop:role="structure-value"></anvil-component></div>
+    <div><span>Open holdings</span><anvil-component type="Label" name="allocation_count_label" prop:role="structure-value"></anvil-component></div>
+    <div><span>Largest holding</span><anvil-component type="Label" name="allocation_largest_label" prop:role="structure-value"></anvil-component></div>
+    <div><span>Top 5 concentration</span><anvil-component type="Label" name="allocation_top5_label" prop:role="structure-value"></anvil-component></div>
+    <div><span>Equity sectors</span><anvil-component type="Label" name="allocation_sector_count_label" prop:role="structure-value"></anvil-component></div>
+    <div><span>Largest equity sector</span><anvil-component type="Label" name="allocation_largest_sector_label" prop:role="structure-sector-value"></anvil-component></div>
+  </div>
+  <div class="allocation-source-note"><anvil-component type="Label" name="sector_status_label" prop:role="portfolio-help"></anvil-component><p>Cash is excluded. Funds / ETFs are a separate group; their underlying sectors are not estimated.</p></div>
+</details>
+<section anvil:name="allocation_map_region" class="detail-card allocation-map-card" style="display: none;" aria-label="Holdings map">
+  <div class="detail-heading"><h3>Holdings map</h3><span>Size = position weight</span></div>
+  <p class="allocation-map-help">Each tile is a holding, grouped by sector. Select a sector to explore its holdings; use the chart's path to return.</p>
+  <anvil-component type="M3_App_1.Components.LazyPlot" name="allocation_map_plot" prop:height="380px" prop:visible="false"></anvil-component>
+</section>
+<details anvil:dom-node="allocation_holdings" anvil:on-dom:toggle="self.allocation_holdings_toggle" class="detail-card allocation-securities-card">
+  <summary>Portfolio holdings <span>Selection, sectors &amp; position details</span></summary>
+  <div class="security-breakdown-heading"><h4>Holdings at this snapshot</h4><anvil-component type="Button" name="select_all_securities_button" prop:text="Select all" prop:spacing_above="none" prop:spacing_below="none"></anvil-component></div>
+  <div class="holdings-filter"><anvil-component type="TextBox" name="allocation_search_box" prop:placeholder="Filter ticker, company, or sector" prop:role="portfolio-input" prop:tooltip="Filter holdings by ticker, company name, or sector"></anvil-component><anvil-component type="DropDown" name="allocation_position_dropdown" prop:role="portfolio-picker" prop:tooltip="Filter open or closed positions"></anvil-component></div>
+  <p class="security-selection-help">Position values, P&amp;L and average trade prices follow the selected snapshot. Uncheck a security to recalculate your charts and totals instantly. Sign in to customize a sector; your choices are saved to your account and used across your portfolios.</p>
+  <anvil-component type="Label" name="selection_status_label" prop:role="portfolio-help" prop:spacing_above="none" prop:spacing_below="small"></anvil-component>
+  <div class="holdings-table-scroll" tabindex="0" role="region" aria-label="Portfolio holdings table; scroll horizontally for all columns"><div class="holdings-table-heading" aria-hidden="true"><span></span><span>Stock / company / sector</span><span>Shares held</span><span>Value / weight</span><span>Total P&amp;L</span><span>Return on buys</span><span>Avg buy / share</span><span>Avg sell / share</span></div><anvil-component type="RepeatingPanel" name="security_panel" prop:item_template="M3_App_1.Components.SecurityAllocationRow"></anvil-component></div>
+  <anvil-component type="Label" name="allocation_filter_empty_label" prop:visible="False" prop:text="No holdings match these filters. Clear the search or choose All positions." prop:role="portfolio-help"></anvil-component>
+  <details class="readout-notes"><summary>Composition notes</summary>
+  <p class="fine-print">Open positions at the selected price mark, weighted by market value; sold positions and dividend cash are excluded. Today's quote-based snapshot is provisional. Current sector classifications are used for every snapshot. Funds / ETFs are grouped separately, without looking through their holdings.</p>
+  <p class="fine-print">For each security, total P&amp;L is position value plus sale proceeds and dividends minus all buy costs through the snapshot. Return on buys is P&amp;L divided by those buy costs. These figures include closed trades. Average buy and sell prices cover all trades on each side through that date, on the snapshot's split-adjusted share basis; they are not the cost basis of the remaining shares. Performance charts use time-weighted returns over their own selected period.</p>
+  </details>
+</details>
+</div>

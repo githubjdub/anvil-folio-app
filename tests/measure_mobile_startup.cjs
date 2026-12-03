@@ -59,7 +59,10 @@ function fixtureAction(action) {
 }
 function save() { fs.writeFileSync(reportPath,JSON.stringify(report,null,2)+'\n'); }
 function sourceHashes() {
-  return Object.fromEntries(['client_code/Router/__init__.py', 'client_code/Router/form_template.html', 'client_code/Form1/__init__.py', 'client_code/portfolio_charts.py', 'server_code/portfolios.py', 'anvil.yaml', 'client_code/Form1/form_template.html', 'theme/assets/theme.css'].map(name => [
+  const sections=['TransactionEditor','AllocationView','PerformanceView'];
+  return Object.fromEntries(['client_code/Router/__init__.py', 'client_code/Router/form_template.html', 'client_code/Form1/__init__.py', 'client_code/portfolio_charts.py', 'server_code/portfolios.py', 'anvil.yaml', 'client_code/Form1/form_template.html', 'theme/assets/theme.css',
+    'client_code/portfolio_sections.py','client_code/portfolio_actions.py',
+    ...sections.flatMap(name=>['__init__.py','form_template.html'].map(file=>`client_code/Components/${name}/${file}`))].map(name => [
     name, fs.existsSync(name) ? createHash('sha256').update(fs.readFileSync(name)).digest('hex') : null
   ]));
 }
@@ -104,13 +107,16 @@ function refreshAppUrl() {
   appUrl=next;
 }
 function expectedSource() {
+  const template=fs.readFileSync('client_code/Form1/form_template.html','utf8');
   return {
-    builtInInputs: (fs.readFileSync('client_code/Form1/form_template.html','utf8').match(/'folio-input'/g) || []).length,
+    layout: template.match(/data-startup-layout="([^"]+)"/)?.[1] || null,
+    builtInInputs: (template.match(/'folio-input'/g) || []).length,
     sharedAnimationClock: fs.readFileSync('anvil.yaml','utf8').includes('incoming.startTime = outgoing.startTime')
   };
 }
 function observedSource() {
   return {
+    layout: document.querySelector('.portfolio-app')?.getAttribute('data-startup-layout') || null,
     builtInInputs: document.querySelectorAll('.portfolio-app input.anvil-role-folio-input').length,
     sharedAnimationClock: Array.from(document.scripts).some(script=>script.textContent.includes('incoming.startTime = outgoing.startTime'))
   };
@@ -218,7 +224,7 @@ async function measureEmpty(label,samples,desktop=false) {
   finally { await context.close(); context=previousContext; page=configurePage(await context.newPage()); }
 }
 async function verify() {
-  await navigate();
+  await waitForCurrentSource();
   await page.waitForFunction(() => window.folioStartupTimings ||
     document.body.innerText.includes('This app has experienced an error'), null, {timeout:90000});
   if(await page.evaluate(() => !window.folioStartupTimings)) {
@@ -228,13 +234,39 @@ async function verify() {
   await page.waitForFunction(() => document.querySelectorAll('.portfolio-holdings-table-row').length===8);
   await page.getByText('Performance History',{exact:true}).click();
   await page.locator('.comparison-card .js-plotly-plot').first().waitFor({state:'visible',timeout:60000});
+  await page.getByRole('button',{name:'Custom',exact:true}).click();
+  await page.locator('.comparison-custom-dates').waitFor({state:'visible'});
+  await page.getByRole('button',{name:'1M',exact:true}).click();
+  await page.locator('.comparison-custom-dates').waitFor({state:'hidden'});
+  await page.getByRole('button',{name:/Expand charts/}).click();
+  await page.locator('.performance-chart-panel[role="dialog"]').waitFor({state:'visible'});
+  await page.getByRole('button',{name:/Restore chart size/}).click();
+  await page.locator('.performance-chart-panel[role="region"]').waitFor({state:'visible'});
   await page.getByText('Portfolio Structure',{exact:true}).click();
   await page.locator('.allocation-page .js-plotly-plot').first().waitFor({state:'visible',timeout:60000});
+  await page.locator('.allocation-view-control select').selectOption({label:'Securities'});
+  await page.getByText('Security allocation',{exact:true}).waitFor({state:'visible'});
+  await page.getByRole('button',{name:/Transactions/}).click();
+  await page.getByRole('button',{name:/Import file/}).click();
+  // A synthetic file is sufficient to exercise the file-change event and
+  // reject page zero before PDF decoding, OCR or any external call starts.
+  await page.locator('input[type="file"]').setInputFiles({name:'validation.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\n%%EOF')});
+  const firstPage=page.locator('.pdf-import-page-range input').first();
+  await firstPage.fill('0');
+  await page.getByRole('button',{name:/Read file/}).click();
+  await page.getByText('Enter a whole-number start page greater than zero.',{exact:true}).waitFor({state:'visible'});
+  await firstPage.fill('3');
+  await page.getByText('Top Holdings',{exact:true}).click();
+  await page.getByRole('button',{name:/Transactions/}).click();
+  if(await firstPage.inputValue()!=='3') throw new Error('Returning to Transactions reset an unsent input');
+  await page.getByRole('button',{name:'Clear import',exact:true}).click();
   await page.getByText('Top Holdings',{exact:true}).click();
   report.verification = {passed:true, source_sha256:sourceHashes(),
-    checks:['saved values','deferred history','performance chart','allocation chart','return to holdings']};
+    checks:['saved values','deferred history','performance chart','custom dates','chart expansion',
+      'allocation chart and view selection','transaction editor','PDF page-zero rejection',
+      'unsent input retained across tabs','clear import','return to holdings']};
   save();
-  console.log('VERIFIED: saved values, deferred history, performance chart, allocation chart and return to holdings.');
+  console.log('VERIFIED: '+report.verification.checks.join(', ')+'.');
 }
 async function main() {
   refreshAppUrl();

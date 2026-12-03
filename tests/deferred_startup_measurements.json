@@ -1,0 +1,824 @@
+{
+  "date": "2026-12-03",
+  "status": "measurement complete; extended interaction verification pending",
+  "baseline_revision": "ba8b25609f360e815d73f2f86ac129345df52499",
+  "measured_after_revision": "1d403e6346712fb919ad7ee3ad27191dc1944956",
+  "changes": [
+    "Construct Transactions, Portfolio Structure and Performance History controls on first use or existing idle preparation, after opening values. Retain each section for subsequent visits.",
+    "Move 24 editing and chart interaction implementations to a module loaded on first use. Preserve validation, saves, and account ownership checks.",
+    "Keep the existing loading-bar animation and its early HTML unchanged."
+  ],
+  "settings": {
+    "viewport": {
+      "width": 393,
+      "height": 851
+    },
+    "device_scale_factor": 3,
+    "mobile": true,
+    "touch": true,
+    "fresh_tab_per_run": true,
+    "latency_ms": 150,
+    "download_bits_per_second": 1600000,
+    "upload_bits_per_second": 750000,
+    "cpu_slowdown": 4,
+    "history_calendar_days": 14,
+    "back_forward_cache": false
+  },
+  "browser": "159.0.8154.6",
+  "scope": "Headless Chromium in the agent environment, simulated mobile connection and CPU. Not a measurement on an actual iPhone or the production host. Synthetic saved portfolio; no external market fetches.",
+  "fixture": {
+    "securities": 8,
+    "sessions": 11,
+    "benchmarks": [
+      "sp500_total",
+      "sp500_price"
+    ],
+    "market_value": 8032
+  },
+  "samples_per_version_and_cache": 3,
+  "cache_policy": "A fresh tab per navigation in the same browser context and remembered login. Clear HTTP cache before each cold sample and retain it for the following warm sample. Close each page after values appear to release the app heap. Same fixture, browser process, and session across before/after.",
+  "source_verification": "The timed batches verified the expected initial input count (five before, two after) and shared animation clock in the running browser. Each timed run records source hashes and rendered source. The extended interaction run also checks the deferred layout marker. Measured runtime sources remained unchanged through final verification.",
+  "milestones": {
+    "portfolio_frame": "Paint opportunity after the portfolio Form attaches (framework opening screen cleared).",
+    "values_frame": "Paint opportunity after saved portfolio totals and holdings are applied.",
+    "ready_frame": "Paint opportunity after deferred history is available.",
+    "first_contentful_paint": "Browser FCP can be the framework loading screen, not the app."
+  },
+  "metrics": {
+    "cold": {
+      "app_screen": {
+        "before_median_ms": 19916.7,
+        "after_median_ms": 15257.4,
+        "reduction_percent": 23.4,
+        "half_baseline_target_ms": 9958.4,
+        "halved": false,
+        "before_samples_ms": [
+          20502.9,
+          19796.6,
+          19916.7
+        ],
+        "after_samples_ms": [
+          15284.7,
+          15257.4,
+          14465.9
+        ]
+      },
+      "portfolio_values": {
+        "before_median_ms": 24582.3,
+        "after_median_ms": 19076.5,
+        "reduction_percent": 22.4,
+        "half_baseline_target_ms": 12291.1,
+        "halved": false,
+        "before_samples_ms": [
+          24832.6,
+          24161.2,
+          24582.3
+        ],
+        "after_samples_ms": [
+          19213.4,
+          19076.5,
+          18362.4
+        ]
+      },
+      "before_router": {
+        "before_median_ms": 8498.6,
+        "after_median_ms": 7802.8,
+        "reduction_percent": 8.2,
+        "half_baseline_target_ms": 4249.3,
+        "halved": false,
+        "before_samples_ms": [
+          10130.8,
+          8329.9,
+          8498.6
+        ],
+        "after_samples_ms": [
+          7596.9,
+          8033.5,
+          7802.8
+        ]
+      },
+      "opening_indicator": {
+        "before_median_ms": 1495.4,
+        "after_median_ms": 1301.8
+      },
+      "browser_first_contentful_paint": {
+        "before_median_ms": 1400,
+        "after_median_ms": 1272
+      },
+      "portfolio_import": {
+        "before_median_ms": 4272.7,
+        "after_median_ms": 3206.9
+      },
+      "template_construction": {
+        "before_median_ms": 4136.8,
+        "after_median_ms": 1340.9
+      }
+    },
+    "warm": {
+      "app_screen": {
+        "before_median_ms": 19418.3,
+        "after_median_ms": 15301,
+        "reduction_percent": 21.2,
+        "half_baseline_target_ms": 9709.1,
+        "halved": false,
+        "before_samples_ms": [
+          18614,
+          20780.8,
+          19418.3
+        ],
+        "after_samples_ms": [
+          15301,
+          15807.5,
+          14903.7
+        ]
+      },
+      "portfolio_values": {
+        "before_median_ms": 23652.5,
+        "after_median_ms": 19682.2,
+        "reduction_percent": 16.8,
+        "half_baseline_target_ms": 11826.2,
+        "halved": false,
+        "before_samples_ms": [
+          22628.2,
+          25408,
+          23652.5
+        ],
+        "after_samples_ms": [
+          19682.2,
+          20097.3,
+          18738.3
+        ]
+      },
+      "before_router": {
+        "before_median_ms": 8557.8,
+        "after_median_ms": 7909.8,
+        "reduction_percent": 7.6,
+        "half_baseline_target_ms": 4278.9,
+        "halved": false,
+        "before_samples_ms": [
+          7635.5,
+          9401.9,
+          8557.8
+        ],
+        "after_samples_ms": [
+          8016.5,
+          7909.8,
+          7531.9
+        ]
+      },
+      "opening_indicator": {
+        "before_median_ms": 1287.8,
+        "after_median_ms": 1203.8
+      },
+      "browser_first_contentful_paint": {
+        "before_median_ms": 1264,
+        "after_median_ms": 1144
+      },
+      "portfolio_import": {
+        "before_median_ms": 4340.7,
+        "after_median_ms": 3552.4
+      },
+      "template_construction": {
+        "before_median_ms": 3851.0,
+        "after_median_ms": 1313.1
+      }
+    }
+  },
+  "final_runtime_source_sha256": {
+    "client_code/Form1/__init__.py": "849924497ee4d72ce948e52658b1cf8953da5715c0bf1e757e35c0b56223f5b2",
+    "client_code/Form1/form_template.html": "141842bdc66a080e8a090aa32590d12c89c0659024e7674320a287b1fa7d9eb5",
+    "client_code/portfolio_sections.py": "6598b9771401185ce7faf79ceff1621b6c1aa92603d7889ac07da17282c0ba75",
+    "client_code/portfolio_actions.py": "475adec10b043fcf0532189e7e8db3150cfb8bf3a229907e626fd16f474d04d1",
+    "client_code/Components/TransactionEditor/__init__.py": "82ee29f78b46cc906ab446e506084c4726eee199d8f9dcbff9287498a92a0853",
+    "client_code/Components/TransactionEditor/form_template.html": "498a556b06f3360dd3c853c2ba17da8b83a20733c1fce11ccda4726ab600b63f",
+    "client_code/Components/AllocationView/__init__.py": "5f1080d4962cf9d7a46cdcfff8500315a85ee65c537997922b3f38773b2e6746",
+    "client_code/Components/AllocationView/form_template.html": "c053f52cb1358ab4687c3ee8c6359d91824d60c8965c305c419810af7b2ce9df",
+    "client_code/Components/PerformanceView/__init__.py": "f7d79165292a855ef39ab47056fcf71ce819e56bbb0b74eeccd3644d48e94efa",
+    "client_code/Components/PerformanceView/form_template.html": "eb0c808c20b09824b0140011443e121feda14bb3f28b91748c4392e64a0b3356"
+  },
+  "runs": [
+    {
+      "label": "before",
+      "cache": "cold",
+      "sample": 1,
+      "scenario": "saved",
+      "profile": "mobile_throttled",
+      "source_sha256": {
+        "client_code/Router/__init__.py": "3ef26df27bdd7b33a667db1f902205db6fc62fe1d4e485a51e62ae5e27703c87",
+        "client_code/Router/form_template.html": "bba289c4f9bf9ad85342a5edb86beef4f8443a73e8adb5e5807605bf57db1183",
+        "client_code/Form1/__init__.py": "c2e0c8c4058c8ac6d23cdeef30b1b6bd3b832244f56857f52720419b44357048",
+        "client_code/portfolio_charts.py": "dda2e182d4ff46275dca4c562e56a4250e825b3c364880c0db3485bb8eb59748",
+        "server_code/portfolios.py": "20363c9e0c028ae8bb2c1210ed9a43a5aa46a30739ca1d2bf280441dcfa8552f",
+        "anvil.yaml": "8b586f924fa288fa6a4564eea701e9892019edb4425d56903ecc09db4042223d",
+        "client_code/Form1/form_template.html": "5b14df3274969152fb1c1ecb0a1a26a68a21f99f8dcb94d74ae673f970b200e1",
+        "theme/assets/theme.css": "c4a209b42c1876f7db45308461d0a8d74ff56053d02d1d33518e02aa2ecd3a75"
+      },
+      "revision": "ba8b25609f360e815d73f2f86ac129345df52499",
+      "marks": {
+        "router_started": 10130.8,
+        "values_load_start": 11192.2,
+        "portfolio_import_start": 11436.3,
+        "portfolio_import_end": 15707.6,
+        "portfolio_build_start": 19248.1,
+        "portfolio_template_ready": 19326.2,
+        "portfolio_shell_ready": 19723.2,
+        "values_load_end": 19782.5,
+        "portfolio_attached": 20215.4,
+        "portfolio_frame": 20502.9,
+        "values_ready": 24600.2,
+        "values_frame": 24832.6
+      },
+      "paints": {
+        "first-paint": 1416,
+        "first-contentful-paint": 1416
+      },
+      "visible_frames": {
+        "early_screen": 1495.4,
+        "opening_screen": 10318.7,
+        "portfolio_header": 20504.6
+      },
+      "document": {
+        "response_end_ms": 3610.699998855591,
+        "transfer_bytes": 1853590
+      },
+      "summary": "$8,032.00",
+      "holdings": 8,
+      "rendered_source": {
+        "builtInInputs": 5,
+        "sharedAnimationClock": true
+      }
+    },
+    {
+      "label": "before",
+      "cache": "warm",
+      "sample": 1,
+      "scenario": "saved",
+      "profile": "mobile_throttled",
+      "source_sha256": {
+        "client_code/Router/__init__.py": "3ef26df27bdd7b33a667db1f902205db6fc62fe1d4e485a51e62ae5e27703c87",
+        "client_code/Router/form_template.html": "bba289c4f9bf9ad85342a5edb86beef4f8443a73e8adb5e5807605bf57db1183",
+        "client_code/Form1/__init__.py": "c2e0c8c4058c8ac6d23cdeef30b1b6bd3b832244f56857f52720419b44357048",
+        "client_code/portfolio_charts.py": "dda2e182d4ff46275dca4c562e56a4250e825b3c364880c0db3485bb8eb59748",
+        "server_code/portfolios.py": "20363c9e0c028ae8bb2c1210ed9a43a5aa46a30739ca1d2bf280441dcfa8552f",
+        "anvil.yaml": "8b586f924fa288fa6a4564eea701e9892019edb4425d56903ecc09db4042223d",
+        "client_code/Form1/form_template.html": "5b14df3274969152fb1c1ecb0a1a26a68a21f99f8dcb94d74ae673f970b200e1",
+        "theme/assets/theme.css": "c4a209b42c1876f7db45308461d0a8d74ff56053d02d1d33518e02aa2ecd3a75"
+      },
+      "revision": "ba8b25609f360e815d73f2f86ac129345df52499",
+      "marks": {
+        "router_started": 7635.5,
+        "values_load_start": 8815.7,
+        "portfolio_import_start": 9165.8,
+        "portfolio_import_end": 13418.1,
+        "portfolio_build_start": 17207,
+        "portfolio_template_ready": 17268.1,
+        "portfolio_shell_ready": 17867.7,
+        "values_load_end": 17917.8,
+        "portfolio_attached": 18355,
+        "portfolio_frame": 18614,
+        "values_ready": 22414.3,
+        "values_frame": 22628.2
+      },
+      "paints": {
+        "first-paint": 1148,
+        "first-contentful-paint": 1148
+      },
+      "visible_frames": {
+        "early_screen": 1215.7,
+        "opening_screen": 7945.5,
+        "portfolio_header": 18615
+      },
+      "document": {
+        "response_end_ms": 1844.8999996185303,
+        "transfer_bytes": 1853590
+      },
+      "summary": "$8,032.00",
+      "holdings": 8,
+      "rendered_source": {
+        "builtInInputs": 5,
+        "sharedAnimationClock": true
+      }
+    },
+    {
+      "label": "before",
+      "cache": "cold",
+      "sample": 2,
+      "scenario": "saved",
+      "profile": "mobile_throttled",
+      "source_sha256": {
+        "client_code/Router/__init__.py": "3ef26df27bdd7b33a667db1f902205db6fc62fe1d4e485a51e62ae5e27703c87",
+        "client_code/Router/form_template.html": "bba289c4f9bf9ad85342a5edb86beef4f8443a73e8adb5e5807605bf57db1183",
+        "client_code/Form1/__init__.py": "c2e0c8c4058c8ac6d23cdeef30b1b6bd3b832244f56857f52720419b44357048",
+        "client_code/portfolio_charts.py": "dda2e182d4ff46275dca4c562e56a4250e825b3c364880c0db3485bb8eb59748",
+        "server_code/portfolios.py": "20363c9e0c028ae8bb2c1210ed9a43a5aa46a30739ca1d2bf280441dcfa8552f",
+        "anvil.yaml": "8b586f924fa288fa6a4564eea701e9892019edb4425d56903ecc09db4042223d",
+        "client_code/Form1/form_template.html": "5b14df3274969152fb1c1ecb0a1a26a68a21f99f8dcb94d74ae673f970b200e1",
+        "theme/assets/theme.css": "c4a209b42c1876f7db45308461d0a8d74ff56053d02d1d33518e02aa2ecd3a75"
+      },
+      "revision": "ba8b25609f360e815d73f2f86ac129345df52499",
+      "marks": {
+        "router_started": 8329.9,
+        "values_load_start": 9599.5,
+        "portfolio_import_start": 9919.7,
+        "portfolio_import_end": 14192.4,
+        "portfolio_build_start": 18329.2,
+        "portfolio_template_ready": 18409,
+        "portfolio_shell_ready": 18897.5,
+        "values_load_end": 18925.8,
+        "portfolio_attached": 19479.4,
+        "portfolio_frame": 19796.6,
+        "values_ready": 23794.7,
+        "values_frame": 24161.2
+      },
+      "paints": {
+        "first-paint": 1208,
+        "first-contentful-paint": 1208
+      },
+      "visible_frames": {
+        "early_screen": 1277.1,
+        "opening_screen": 8637.9,
+        "portfolio_header": 19797.1
+      },
+      "document": {
+        "response_end_ms": 1876.7000007629395,
+        "transfer_bytes": 1853590
+      },
+      "summary": "$8,032.00",
+      "holdings": 8,
+      "rendered_source": {
+        "builtInInputs": 5,
+        "sharedAnimationClock": true
+      }
+    },
+    {
+      "label": "before",
+      "cache": "warm",
+      "sample": 2,
+      "scenario": "saved",
+      "profile": "mobile_throttled",
+      "source_sha256": {
+        "client_code/Router/__init__.py": "3ef26df27bdd7b33a667db1f902205db6fc62fe1d4e485a51e62ae5e27703c87",
+        "client_code/Router/form_template.html": "bba289c4f9bf9ad85342a5edb86beef4f8443a73e8adb5e5807605bf57db1183",
+        "client_code/Form1/__init__.py": "c2e0c8c4058c8ac6d23cdeef30b1b6bd3b832244f56857f52720419b44357048",
+        "client_code/portfolio_charts.py": "dda2e182d4ff46275dca4c562e56a4250e825b3c364880c0db3485bb8eb59748",
+        "server_code/portfolios.py": "20363c9e0c028ae8bb2c1210ed9a43a5aa46a30739ca1d2bf280441dcfa8552f",
+        "anvil.yaml": "8b586f924fa288fa6a4564eea701e9892019edb4425d56903ecc09db4042223d",
+        "client_code/Form1/form_template.html": "5b14df3274969152fb1c1ecb0a1a26a68a21f99f8dcb94d74ae673f970b200e1",
+        "theme/assets/theme.css": "c4a209b42c1876f7db45308461d0a8d74ff56053d02d1d33518e02aa2ecd3a75"
+      },
+      "revision": "ba8b25609f360e815d73f2f86ac129345df52499",
+      "marks": {
+        "router_started": 9401.9,
+        "values_load_start": 10611.8,
+        "portfolio_import_start": 10878.8,
+        "portfolio_import_end": 15461.5,
+        "portfolio_build_start": 19425.8,
+        "portfolio_template_ready": 19498.6,
+        "portfolio_shell_ready": 19966,
+        "values_load_end": 20000,
+        "portfolio_attached": 20478.7,
+        "portfolio_frame": 20780.8,
+        "values_ready": 25165.6,
+        "values_frame": 25408
+      },
+      "paints": {
+        "first-paint": 1264,
+        "first-contentful-paint": 1264
+      },
+      "visible_frames": {
+        "early_screen": 1287.8,
+        "opening_screen": 9733.3,
+        "portfolio_header": 20782.3
+      },
+      "document": {
+        "response_end_ms": 2009.1999988555908,
+        "transfer_bytes": 1853590
+      },
+      "summary": "$8,032.00",
+      "holdings": 8,
+      "rendered_source": {
+        "builtInInputs": 5,
+        "sharedAnimationClock": true
+      }
+    },
+    {
+      "label": "before",
+      "cache": "cold",
+      "sample": 3,
+      "scenario": "saved",
+      "profile": "mobile_throttled",
+      "source_sha256": {
+        "client_code/Router/__init__.py": "3ef26df27bdd7b33a667db1f902205db6fc62fe1d4e485a51e62ae5e27703c87",
+        "client_code/Router/form_template.html": "bba289c4f9bf9ad85342a5edb86beef4f8443a73e8adb5e5807605bf57db1183",
+        "client_code/Form1/__init__.py": "c2e0c8c4058c8ac6d23cdeef30b1b6bd3b832244f56857f52720419b44357048",
+        "client_code/portfolio_charts.py": "dda2e182d4ff46275dca4c562e56a4250e825b3c364880c0db3485bb8eb59748",
+        "server_code/portfolios.py": "20363c9e0c028ae8bb2c1210ed9a43a5aa46a30739ca1d2bf280441dcfa8552f",
+        "anvil.yaml": "8b586f924fa288fa6a4564eea701e9892019edb4425d56903ecc09db4042223d",
+        "client_code/Form1/form_template.html": "5b14df3274969152fb1c1ecb0a1a26a68a21f99f8dcb94d74ae673f970b200e1",
+        "theme/assets/theme.css": "c4a209b42c1876f7db45308461d0a8d74ff56053d02d1d33518e02aa2ecd3a75"
+      },
+      "revision": "ba8b25609f360e815d73f2f86ac129345df52499",
+      "marks": {
+        "router_started": 8498.6,
+        "values_load_start": 9647.4,
+        "portfolio_import_start": 9900.2,
+        "portfolio_import_end": 14242,
+        "portfolio_build_start": 18414.9,
+        "portfolio_template_ready": 18493.6,
+        "portfolio_shell_ready": 19018.6,
+        "values_load_end": 19050.3,
+        "portfolio_attached": 19614.4,
+        "portfolio_frame": 19916.7,
+        "values_ready": 24290,
+        "values_frame": 24582.3
+      },
+      "paints": {
+        "first-paint": 1400,
+        "first-contentful-paint": 1400
+      },
+      "visible_frames": {
+        "early_screen": 1666.4,
+        "opening_screen": 8788.6,
+        "portfolio_header": 19917
+      },
+      "document": {
+        "response_end_ms": 2043.6000003814697,
+        "transfer_bytes": 1853590
+      },
+      "summary": "$8,032.00",
+      "holdings": 8,
+      "rendered_source": {
+        "builtInInputs": 5,
+        "sharedAnimationClock": true
+      }
+    },
+    {
+      "label": "before",
+      "cache": "warm",
+      "sample": 3,
+      "scenario": "saved",
+      "profile": "mobile_throttled",
+      "source_sha256": {
+        "client_code/Router/__init__.py": "3ef26df27bdd7b33a667db1f902205db6fc62fe1d4e485a51e62ae5e27703c87",
+        "client_code/Router/form_template.html": "bba289c4f9bf9ad85342a5edb86beef4f8443a73e8adb5e5807605bf57db1183",
+        "client_code/Form1/__init__.py": "c2e0c8c4058c8ac6d23cdeef30b1b6bd3b832244f56857f52720419b44357048",
+        "client_code/portfolio_charts.py": "dda2e182d4ff46275dca4c562e56a4250e825b3c364880c0db3485bb8eb59748",
+        "server_code/portfolios.py": "20363c9e0c028ae8bb2c1210ed9a43a5aa46a30739ca1d2bf280441dcfa8552f",
+        "anvil.yaml": "8b586f924fa288fa6a4564eea701e9892019edb4425d56903ecc09db4042223d",
+        "client_code/Form1/form_template.html": "5b14df3274969152fb1c1ecb0a1a26a68a21f99f8dcb94d74ae673f970b200e1",
+        "theme/assets/theme.css": "c4a209b42c1876f7db45308461d0a8d74ff56053d02d1d33518e02aa2ecd3a75"
+      },
+      "revision": "ba8b25609f360e815d73f2f86ac129345df52499",
+      "marks": {
+        "router_started": 8557.8,
+        "values_load_start": 9689.8,
+        "portfolio_import_start": 9921.7,
+        "portfolio_import_end": 14262.4,
+        "portfolio_build_start": 18113.4,
+        "portfolio_template_ready": 18200.9,
+        "portfolio_shell_ready": 18641.9,
+        "values_load_end": 18701,
+        "portfolio_attached": 19096.9,
+        "portfolio_frame": 19418.3,
+        "values_ready": 23415.7,
+        "values_frame": 23652.5
+      },
+      "paints": {
+        "first-paint": 1332,
+        "first-contentful-paint": 1332
+      },
+      "visible_frames": {
+        "early_screen": 1493.5,
+        "opening_screen": 8849.4,
+        "portfolio_header": 19418.6
+      },
+      "document": {
+        "response_end_ms": 2103.2000007629395,
+        "transfer_bytes": 1853590
+      },
+      "summary": "$8,032.00",
+      "holdings": 8,
+      "rendered_source": {
+        "builtInInputs": 5,
+        "sharedAnimationClock": true
+      }
+    },
+    {
+      "label": "after",
+      "cache": "cold",
+      "sample": 1,
+      "scenario": "saved",
+      "profile": "mobile_throttled",
+      "source_sha256": {
+        "client_code/Router/__init__.py": "3ef26df27bdd7b33a667db1f902205db6fc62fe1d4e485a51e62ae5e27703c87",
+        "client_code/Router/form_template.html": "bba289c4f9bf9ad85342a5edb86beef4f8443a73e8adb5e5807605bf57db1183",
+        "client_code/Form1/__init__.py": "849924497ee4d72ce948e52658b1cf8953da5715c0bf1e757e35c0b56223f5b2",
+        "client_code/portfolio_charts.py": "dda2e182d4ff46275dca4c562e56a4250e825b3c364880c0db3485bb8eb59748",
+        "server_code/portfolios.py": "20363c9e0c028ae8bb2c1210ed9a43a5aa46a30739ca1d2bf280441dcfa8552f",
+        "anvil.yaml": "8b586f924fa288fa6a4564eea701e9892019edb4425d56903ecc09db4042223d",
+        "client_code/Form1/form_template.html": "141842bdc66a080e8a090aa32590d12c89c0659024e7674320a287b1fa7d9eb5",
+        "theme/assets/theme.css": "c4a209b42c1876f7db45308461d0a8d74ff56053d02d1d33518e02aa2ecd3a75"
+      },
+      "revision": "1d403e6346712fb919ad7ee3ad27191dc1944956",
+      "marks": {
+        "router_started": 7596.9,
+        "values_load_start": 8789.9,
+        "portfolio_import_start": 9081,
+        "portfolio_import_end": 12597.7,
+        "portfolio_build_start": 13995.6,
+        "portfolio_template_ready": 14043,
+        "portfolio_shell_ready": 14510.2,
+        "values_load_end": 14582,
+        "portfolio_attached": 14993.7,
+        "portfolio_frame": 15284.7,
+        "values_ready": 19008.4,
+        "values_frame": 19213.4
+      },
+      "paints": {
+        "first-paint": 1128,
+        "first-contentful-paint": 1128
+      },
+      "visible_frames": {
+        "early_screen": 1195.9,
+        "opening_screen": 7875.4,
+        "portfolio_header": 15286.5
+      },
+      "document": {
+        "response_end_ms": 1713.6000003814697,
+        "transfer_bytes": 1868839
+      },
+      "summary": "$8,032.00",
+      "holdings": 8,
+      "rendered_source": {
+        "builtInInputs": 2,
+        "sharedAnimationClock": true
+      }
+    },
+    {
+      "label": "after",
+      "cache": "warm",
+      "sample": 1,
+      "scenario": "saved",
+      "profile": "mobile_throttled",
+      "source_sha256": {
+        "client_code/Router/__init__.py": "3ef26df27bdd7b33a667db1f902205db6fc62fe1d4e485a51e62ae5e27703c87",
+        "client_code/Router/form_template.html": "bba289c4f9bf9ad85342a5edb86beef4f8443a73e8adb5e5807605bf57db1183",
+        "client_code/Form1/__init__.py": "849924497ee4d72ce948e52658b1cf8953da5715c0bf1e757e35c0b56223f5b2",
+        "client_code/portfolio_charts.py": "dda2e182d4ff46275dca4c562e56a4250e825b3c364880c0db3485bb8eb59748",
+        "server_code/portfolios.py": "20363c9e0c028ae8bb2c1210ed9a43a5aa46a30739ca1d2bf280441dcfa8552f",
+        "anvil.yaml": "8b586f924fa288fa6a4564eea701e9892019edb4425d56903ecc09db4042223d",
+        "client_code/Form1/form_template.html": "141842bdc66a080e8a090aa32590d12c89c0659024e7674320a287b1fa7d9eb5",
+        "theme/assets/theme.css": "c4a209b42c1876f7db45308461d0a8d74ff56053d02d1d33518e02aa2ecd3a75"
+      },
+      "revision": "1d403e6346712fb919ad7ee3ad27191dc1944956",
+      "marks": {
+        "router_started": 8016.5,
+        "values_load_start": 9196.1,
+        "portfolio_import_start": 9427.5,
+        "portfolio_import_end": 12630.7,
+        "portfolio_build_start": 13943.8,
+        "portfolio_template_ready": 14008.6,
+        "portfolio_shell_ready": 14424.1,
+        "values_load_end": 14498.2,
+        "portfolio_attached": 15020.5,
+        "portfolio_frame": 15301,
+        "values_ready": 19410.7,
+        "values_frame": 19682.2
+      },
+      "paints": {
+        "first-paint": 1232,
+        "first-contentful-paint": 1232
+      },
+      "visible_frames": {
+        "early_screen": 1296,
+        "opening_screen": 8312,
+        "portfolio_header": 15302.1
+      },
+      "document": {
+        "response_end_ms": 1844.5,
+        "transfer_bytes": 1868839
+      },
+      "summary": "$8,032.00",
+      "holdings": 8,
+      "rendered_source": {
+        "builtInInputs": 2,
+        "sharedAnimationClock": true
+      }
+    },
+    {
+      "label": "after",
+      "cache": "cold",
+      "sample": 2,
+      "scenario": "saved",
+      "profile": "mobile_throttled",
+      "source_sha256": {
+        "client_code/Router/__init__.py": "3ef26df27bdd7b33a667db1f902205db6fc62fe1d4e485a51e62ae5e27703c87",
+        "client_code/Router/form_template.html": "bba289c4f9bf9ad85342a5edb86beef4f8443a73e8adb5e5807605bf57db1183",
+        "client_code/Form1/__init__.py": "849924497ee4d72ce948e52658b1cf8953da5715c0bf1e757e35c0b56223f5b2",
+        "client_code/portfolio_charts.py": "dda2e182d4ff46275dca4c562e56a4250e825b3c364880c0db3485bb8eb59748",
+        "server_code/portfolios.py": "20363c9e0c028ae8bb2c1210ed9a43a5aa46a30739ca1d2bf280441dcfa8552f",
+        "anvil.yaml": "8b586f924fa288fa6a4564eea701e9892019edb4425d56903ecc09db4042223d",
+        "client_code/Form1/form_template.html": "141842bdc66a080e8a090aa32590d12c89c0659024e7674320a287b1fa7d9eb5",
+        "theme/assets/theme.css": "c4a209b42c1876f7db45308461d0a8d74ff56053d02d1d33518e02aa2ecd3a75"
+      },
+      "revision": "1d403e6346712fb919ad7ee3ad27191dc1944956",
+      "marks": {
+        "router_started": 8033.5,
+        "values_load_start": 9086.9,
+        "portfolio_import_start": 9380.9,
+        "portfolio_import_end": 12587.8,
+        "portfolio_build_start": 13928.7,
+        "portfolio_template_ready": 13999.7,
+        "portfolio_shell_ready": 14502.5,
+        "values_load_end": 14573.9,
+        "portfolio_attached": 14990.6,
+        "portfolio_frame": 15257.4,
+        "values_ready": 18871.1,
+        "values_frame": 19076.5
+      },
+      "paints": {
+        "first-paint": 1360,
+        "first-contentful-paint": 1360
+      },
+      "visible_frames": {
+        "early_screen": 1369.4,
+        "opening_screen": 8282.6,
+        "portfolio_header": 15257.8
+      },
+      "document": {
+        "response_end_ms": 1987.400001525879,
+        "transfer_bytes": 1868839
+      },
+      "summary": "$8,032.00",
+      "holdings": 8,
+      "rendered_source": {
+        "builtInInputs": 2,
+        "sharedAnimationClock": true
+      }
+    },
+    {
+      "label": "after",
+      "cache": "warm",
+      "sample": 2,
+      "scenario": "saved",
+      "profile": "mobile_throttled",
+      "source_sha256": {
+        "client_code/Router/__init__.py": "3ef26df27bdd7b33a667db1f902205db6fc62fe1d4e485a51e62ae5e27703c87",
+        "client_code/Router/form_template.html": "bba289c4f9bf9ad85342a5edb86beef4f8443a73e8adb5e5807605bf57db1183",
+        "client_code/Form1/__init__.py": "849924497ee4d72ce948e52658b1cf8953da5715c0bf1e757e35c0b56223f5b2",
+        "client_code/portfolio_charts.py": "dda2e182d4ff46275dca4c562e56a4250e825b3c364880c0db3485bb8eb59748",
+        "server_code/portfolios.py": "20363c9e0c028ae8bb2c1210ed9a43a5aa46a30739ca1d2bf280441dcfa8552f",
+        "anvil.yaml": "8b586f924fa288fa6a4564eea701e9892019edb4425d56903ecc09db4042223d",
+        "client_code/Form1/form_template.html": "141842bdc66a080e8a090aa32590d12c89c0659024e7674320a287b1fa7d9eb5",
+        "theme/assets/theme.css": "c4a209b42c1876f7db45308461d0a8d74ff56053d02d1d33518e02aa2ecd3a75"
+      },
+      "revision": "1d403e6346712fb919ad7ee3ad27191dc1944956",
+      "marks": {
+        "router_started": 7909.8,
+        "values_load_start": 8948.3,
+        "portfolio_import_start": 9214.5,
+        "portfolio_import_end": 13142,
+        "portfolio_build_start": 14532.5,
+        "portfolio_template_ready": 14601.5,
+        "portfolio_shell_ready": 15110.3,
+        "values_load_end": 15136.3,
+        "portfolio_attached": 15513.2,
+        "portfolio_frame": 15807.5,
+        "values_ready": 19803.7,
+        "values_frame": 20097.3
+      },
+      "paints": {
+        "first-paint": 1144,
+        "first-contentful-paint": 1144
+      },
+      "visible_frames": {
+        "early_screen": 1203.8,
+        "opening_screen": 8133.1,
+        "portfolio_header": 15808.7
+      },
+      "document": {
+        "response_end_ms": 1717.1000003814697,
+        "transfer_bytes": 1868839
+      },
+      "summary": "$8,032.00",
+      "holdings": 8,
+      "rendered_source": {
+        "builtInInputs": 2,
+        "sharedAnimationClock": true
+      }
+    },
+    {
+      "label": "after",
+      "cache": "cold",
+      "sample": 3,
+      "scenario": "saved",
+      "profile": "mobile_throttled",
+      "source_sha256": {
+        "client_code/Router/__init__.py": "3ef26df27bdd7b33a667db1f902205db6fc62fe1d4e485a51e62ae5e27703c87",
+        "client_code/Router/form_template.html": "bba289c4f9bf9ad85342a5edb86beef4f8443a73e8adb5e5807605bf57db1183",
+        "client_code/Form1/__init__.py": "849924497ee4d72ce948e52658b1cf8953da5715c0bf1e757e35c0b56223f5b2",
+        "client_code/portfolio_charts.py": "dda2e182d4ff46275dca4c562e56a4250e825b3c364880c0db3485bb8eb59748",
+        "server_code/portfolios.py": "20363c9e0c028ae8bb2c1210ed9a43a5aa46a30739ca1d2bf280441dcfa8552f",
+        "anvil.yaml": "8b586f924fa288fa6a4564eea701e9892019edb4425d56903ecc09db4042223d",
+        "client_code/Form1/form_template.html": "141842bdc66a080e8a090aa32590d12c89c0659024e7674320a287b1fa7d9eb5",
+        "theme/assets/theme.css": "c4a209b42c1876f7db45308461d0a8d74ff56053d02d1d33518e02aa2ecd3a75"
+      },
+      "revision": "1d403e6346712fb919ad7ee3ad27191dc1944956",
+      "marks": {
+        "router_started": 7802.8,
+        "values_load_start": 8879,
+        "portfolio_import_start": 9101.8,
+        "portfolio_import_end": 11977,
+        "portfolio_build_start": 13194.1,
+        "portfolio_template_ready": 13262.6,
+        "portfolio_shell_ready": 13683.5,
+        "values_load_end": 13751.4,
+        "portfolio_attached": 14085.5,
+        "portfolio_frame": 14465.9,
+        "values_ready": 18077.8,
+        "values_frame": 18362.4
+      },
+      "paints": {
+        "first-paint": 1272,
+        "first-contentful-paint": 1272
+      },
+      "visible_frames": {
+        "early_screen": 1301.8,
+        "opening_screen": 8030.1,
+        "portfolio_header": 14467.4
+      },
+      "document": {
+        "response_end_ms": 1892.6000003814697,
+        "transfer_bytes": 1868839
+      },
+      "summary": "$8,032.00",
+      "holdings": 8,
+      "rendered_source": {
+        "builtInInputs": 2,
+        "sharedAnimationClock": true
+      }
+    },
+    {
+      "label": "after",
+      "cache": "warm",
+      "sample": 3,
+      "scenario": "saved",
+      "profile": "mobile_throttled",
+      "source_sha256": {
+        "client_code/Router/__init__.py": "3ef26df27bdd7b33a667db1f902205db6fc62fe1d4e485a51e62ae5e27703c87",
+        "client_code/Router/form_template.html": "bba289c4f9bf9ad85342a5edb86beef4f8443a73e8adb5e5807605bf57db1183",
+        "client_code/Form1/__init__.py": "849924497ee4d72ce948e52658b1cf8953da5715c0bf1e757e35c0b56223f5b2",
+        "client_code/portfolio_charts.py": "dda2e182d4ff46275dca4c562e56a4250e825b3c364880c0db3485bb8eb59748",
+        "server_code/portfolios.py": "20363c9e0c028ae8bb2c1210ed9a43a5aa46a30739ca1d2bf280441dcfa8552f",
+        "anvil.yaml": "8b586f924fa288fa6a4564eea701e9892019edb4425d56903ecc09db4042223d",
+        "client_code/Form1/form_template.html": "141842bdc66a080e8a090aa32590d12c89c0659024e7674320a287b1fa7d9eb5",
+        "theme/assets/theme.css": "c4a209b42c1876f7db45308461d0a8d74ff56053d02d1d33518e02aa2ecd3a75"
+      },
+      "revision": "1d403e6346712fb919ad7ee3ad27191dc1944956",
+      "marks": {
+        "router_started": 7531.9,
+        "values_load_start": 8541.1,
+        "portfolio_import_start": 8811.6,
+        "portfolio_import_end": 12364,
+        "portfolio_build_start": 13672.1,
+        "portfolio_template_ready": 13728.3,
+        "portfolio_shell_ready": 14143.3,
+        "values_load_end": 14203.4,
+        "portfolio_attached": 14556.4,
+        "portfolio_frame": 14903.7,
+        "values_ready": 18435.4,
+        "values_frame": 18738.3
+      },
+      "paints": {
+        "first-paint": 1116,
+        "first-contentful-paint": 1116
+      },
+      "visible_frames": {
+        "early_screen": 1151.1,
+        "opening_screen": 7767.2,
+        "portfolio_header": 14906.2
+      },
+      "document": {
+        "response_end_ms": 1849.3999996185303,
+        "transfer_bytes": 1868839
+      },
+      "summary": "$8,032.00",
+      "holdings": 8,
+      "rendered_source": {
+        "builtInInputs": 2,
+        "sharedAnimationClock": true
+      }
+    }
+  ],
+  "validation": {
+    "app_files_valid": 196,
+    "unit_tests_passed": 333
+  },
+  "limitations": [
+    "Headless Chromium with simulated mobile networking and 4x CPU slowdown. No physical iPhone, Safari, production hosting, or Anvil Run iframe measurement.",
+    "Three samples per version/cache. Host and browser variation remain; these medians are observations, not a guarantee or a statistical confidence interval.",
+    "Eight holdings and fourteen days of synthetic history. No external market retrieval is included.",
+    "Cold app screen improved about 23%, but neither full app screen nor all eight holdings values reached half the fresh baseline time.",
+    "The approximately eight seconds before Router startup include framework initialization and startup imports. These marks do not isolate a single cause or prove an irreducible minimum."
+  ]
+}
