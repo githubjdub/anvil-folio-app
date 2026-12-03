@@ -94,7 +94,46 @@ async function login() {
     }
   }
 }
+function refreshAppUrl() {
+  const lines=cli(['--json','env','url']).split('\n').filter(Boolean).map(line=>JSON.parse(line));
+  const next=lines.find(line=>line.data?.url)?.data.url;
+  if(!next) throw new Error('No environment URL returned');
+  if(appUrl && new URL(next).origin!==new URL(appUrl).origin) {
+    throw new Error('The environment origin changed during the comparison');
+  }
+  appUrl=next;
+}
+function expectedSource() {
+  return {
+    builtInInputs: (fs.readFileSync('client_code/Form1/form_template.html','utf8').match(/'folio-input'/g) || []).length,
+    sharedAnimationClock: fs.readFileSync('anvil.yaml','utf8').includes('incoming.startTime = outgoing.startTime')
+  };
+}
+function observedSource() {
+  return {
+    builtInInputs: document.querySelectorAll('.portfolio-app input.anvil-role-folio-input').length,
+    sharedAnimationClock: Array.from(document.scripts).some(script=>script.textContent.includes('incoming.startTime = outgoing.startTime'))
+  };
+}
+async function waitForCurrentSource() {
+  const expected=expectedSource();
+  for(let attempt=0;attempt<4;attempt++) {
+    refreshAppUrl();
+    await page.close();
+    page=configurePage(await context.newPage());
+    await navigate();
+    await page.waitForFunction(()=>performance.getEntriesByName('folio:portfolio_frame').length>0,null,{timeout:60000});
+    const observed=await page.evaluate(observedSource);
+    if(JSON.stringify(observed)===JSON.stringify(expected)) {
+      console.log('Verified the expected startup code in the browser.');
+      return expected;
+    }
+    console.log('Waiting for the environment to serve the updated startup code.');
+  }
+  throw new Error('The browser did not receive the current startup source');
+}
 async function measure(label, samples, empty=false, desktop=false) {
+  const expected=await waitForCurrentSource();
   for(let sample=1;sample<=samples;sample++) {
     for(const cache of ['cold','warm']) {
       // Release the previous app heap. Keep this context's HTTP cache and
@@ -130,6 +169,10 @@ async function measure(label, samples, empty=false, desktop=false) {
           encoded_bytes:x.encodedBodySize,decoded_bytes:x.decodedBodySize}))
       }));
       if(empty ? data.holdings!==0 : data.holdings!==8 || !data.marks.values_frame) throw new Error('Unexpected portfolio state: '+sanitize(JSON.stringify(await diagnostics())));
+      data.rendered_source=await page.evaluate(observedSource);
+      if(JSON.stringify(data.rendered_source)!==JSON.stringify(expected)) {
+        throw new Error('Startup code changed during a timed run; discard this comparison');
+      }
       report.runs.push({label,cache,sample,scenario:empty ? 'guest_empty' : 'saved',profile:desktop ? 'desktop_unthrottled' : 'mobile_throttled',source_sha256:sourceHashes(),revision:spawnSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).stdout.trim(),...data});
       save();
       console.log(JSON.stringify({label,cache,sample,marks:data.marks,paints:data.paints,visible_frames:data.visible_frames,summary:data.summary,holdings:data.holdings}));
@@ -194,9 +237,7 @@ async function verify() {
   console.log('VERIFIED: saved values, deferred history, performance chart, allocation chart and return to holdings.');
 }
 async function main() {
-  const lines=cli(['--json','env','url']).split('\n').filter(Boolean).map(x=>JSON.parse(x));
-  appUrl=lines.find(x=>x.data?.url)?.data.url;
-  if(!appUrl) throw new Error('No environment URL returned');
+  refreshAppUrl();
   fixtureAction('create');
   report.fixture=fixture;
   browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-features=BackForwardCache']});

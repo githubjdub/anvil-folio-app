@@ -164,7 +164,7 @@ button.anvil-role-share-tool { min-height: 36px; margin: 0; padding: 6px 10px; f
 }
 
 .portfolio-app { background: var(--canvas); letter-spacing: -.01em; }
-/* Built-in buttons avoid compiling a Python component for each startup action. */
+/* Built-in buttons reduce Python component setup on the opening page. */
 :where(.portfolio-app) .anvil-button > button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; margin: 0; padding: 8px 14px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--mint-strong); font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1.4; letter-spacing: normal; text-transform: none; text-decoration: none; box-shadow: none; cursor: pointer; }
 :where(.portfolio-app) .anvil-button > button:enabled:hover { background: var(--surface-raised); }
 :where(.portfolio-app) .anvil-button > button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }

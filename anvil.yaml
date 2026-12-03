@@ -800,10 +800,10 @@ native_deps:
       .folio-opening-content h1 { margin: 0 0 12px; font: 600 24px/1.3 system-ui, sans-serif; }
       .folio-opening-content p { margin: 0 0 20px; font-size: 15px; }
       .folio-opening-progress { width: 160px; height: 4px; border-radius: 4px; background: #dce6e0; overflow: hidden; }
-      .folio-opening-progress::after { content: ""; display: block; width: 35%; height: 100%; border-radius: inherit; background: #247556; transform: translate3d(-100%, 0, 0); animation: folio-opening-sweep 1.6s cubic-bezier(.4, 0, .2, 1) infinite; animation-delay: var(--folio-opening-delay, 0ms); will-change: transform; }
+      .folio-opening-progress::after { content: ""; display: block; width: 35%; height: 100%; border-radius: inherit; background: #247556; transform: translate3d(-100%, 0, 0); animation: folio-opening-sweep 1.6s cubic-bezier(.4, 0, .2, 1) infinite; will-change: transform; }
       @keyframes folio-opening-sweep { to { transform: translate3d(286%, 0, 0); } }
       @media (prefers-reduced-motion: reduce) { .folio-opening-progress::after { animation: none; transform: translateX(93%); will-change: auto; } }
-      body:has(#folio-startup, .share-router) .anvil-spinner { box-shadow: none; background-color: transparent; }
+      body:has(#folio-startup, .share-router) .anvil-spinner { visibility: hidden; }
       html[data-appearance="dark"] .folio-opening { color: #e5eee8; }
       html[data-appearance="dark"] .folio-opening-brand { border-color: #34483f; }
       html[data-appearance="dark"] .folio-opening-progress { background: #34483f; }
@@ -828,24 +828,30 @@ native_deps:
     (function () {
       var template = document.getElementById("folio-startup-template");
       var screen;
-      var started;
       var observer = new MutationObserver(update);
       function update() {
         if (!document.body) return;
         if (!screen) {
           screen = template.content.firstElementChild.cloneNode(true);
           document.body.prepend(screen);
-          started = performance.now();
         }
         var router = document.querySelector(".share-router");
         if (router) {
-          // Use the animation's real start time, which can follow DOM insertion.
-          var progress = screen.querySelector(".folio-opening-progress");
-          var animation = document.getAnimations && document.getAnimations().find(function (item) {
-            return item.effect && item.effect.target === progress && item.animationName === "folio-opening-sweep";
-          });
-          var phaseStart = animation && typeof animation.startTime === "number" ? animation.startTime : started;
-          router.style.setProperty("--folio-opening-delay", -(performance.now() - phaseStart) + "ms");
+          // Share the animation clock so the handoff cannot restart the bar.
+          if (document.getAnimations) {
+            var progress = screen.querySelector(".folio-opening-progress");
+            var nextProgress = router.querySelector(".folio-opening-progress");
+            var animations = document.getAnimations();
+            var outgoing = animations.find(function (item) {
+              return item.effect && item.effect.target === progress && item.animationName === "folio-opening-sweep";
+            });
+            var incoming = animations.find(function (item) {
+              return item.effect && item.effect.target === nextProgress && item.animationName === "folio-opening-sweep";
+            });
+            if (outgoing && incoming && typeof outgoing.startTime === "number") {
+              incoming.startTime = outgoing.startTime;
+            }
+          }
           screen.remove();
           template.remove();
           observer.disconnect();
