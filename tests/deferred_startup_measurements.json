@@ -1,6 +1,6 @@
 {
   "date": "2026-12-03",
-  "status": "measurement complete; extended interaction verification pending",
+  "status": "complete",
   "baseline_revision": "ba8b25609f360e815d73f2f86ac129345df52499",
   "measured_after_revision": "1d403e6346712fb919ad7ee3ad27191dc1944956",
   "changes": [
@@ -812,7 +812,8 @@
   ],
   "validation": {
     "app_files_valid": 196,
-    "unit_tests_passed": 333
+    "unit_tests_passed": 333,
+    "rechecked_date": "2026-12-05"
   },
   "limitations": [
     "Headless Chromium with simulated mobile networking and 4x CPU slowdown. No physical iPhone, Safari, production hosting, or Anvil Run iframe measurement.",
@@ -820,5 +821,51 @@
     "Eight holdings and fourteen days of synthetic history. No external market retrieval is included.",
     "Cold app screen improved about 23%, but neither full app screen nor all eight holdings values reached half the fresh baseline time.",
     "The approximately eight seconds before Router startup include framework initialization and startup imports. These marks do not isolate a single cause or prove an irreducible minimum."
-  ]
+  ],
+  "verification_date": "2026-12-05",
+  "verified_runtime_revision": "f44bdcf9b108f8662d64677902fb8a960334a431",
+  "interaction_verification": {
+    "passed": true,
+    "source_sha256": {
+      "client_code/Router/__init__.py": "3ef26df27bdd7b33a667db1f902205db6fc62fe1d4e485a51e62ae5e27703c87",
+      "client_code/Router/form_template.html": "bba289c4f9bf9ad85342a5edb86beef4f8443a73e8adb5e5807605bf57db1183",
+      "client_code/Form1/__init__.py": "849924497ee4d72ce948e52658b1cf8953da5715c0bf1e757e35c0b56223f5b2",
+      "client_code/portfolio_charts.py": "dda2e182d4ff46275dca4c562e56a4250e825b3c364880c0db3485bb8eb59748",
+      "server_code/portfolios.py": "20363c9e0c028ae8bb2c1210ed9a43a5aa46a30739ca1d2bf280441dcfa8552f",
+      "anvil.yaml": "8b586f924fa288fa6a4564eea701e9892019edb4425d56903ecc09db4042223d",
+      "client_code/Form1/form_template.html": "141842bdc66a080e8a090aa32590d12c89c0659024e7674320a287b1fa7d9eb5",
+      "theme/assets/theme.css": "c4a209b42c1876f7db45308461d0a8d74ff56053d02d1d33518e02aa2ecd3a75",
+      "client_code/portfolio_sections.py": "6598b9771401185ce7faf79ceff1621b6c1aa92603d7889ac07da17282c0ba75",
+      "client_code/portfolio_actions.py": "475adec10b043fcf0532189e7e8db3150cfb8bf3a229907e626fd16f474d04d1",
+      "client_code/Components/TransactionEditor/__init__.py": "82ee29f78b46cc906ab446e506084c4726eee199d8f9dcbff9287498a92a0853",
+      "client_code/Components/TransactionEditor/form_template.html": "498a556b06f3360dd3c853c2ba17da8b83a20733c1fce11ccda4726ab600b63f",
+      "client_code/Components/AllocationView/__init__.py": "5f1080d4962cf9d7a46cdcfff8500315a85ee65c537997922b3f38773b2e6746",
+      "client_code/Components/AllocationView/form_template.html": "c053f52cb1358ab4687c3ee8c6359d91824d60c8965c305c419810af7b2ce9df",
+      "client_code/Components/PerformanceView/__init__.py": "f7d79165292a855ef39ab47056fcf71ce819e56bbb0b74eeccd3644d48e94efa",
+      "client_code/Components/PerformanceView/form_template.html": "eb0c808c20b09824b0140011443e121feda14bb3f28b91748c4392e64a0b3356"
+    },
+    "checks": [
+      "saved values",
+      "deferred history",
+      "performance chart",
+      "custom dates",
+      "chart expansion",
+      "allocation chart and view selection",
+      "transaction editor",
+      "PDF page-zero rejection",
+      "unsent input retained across tabs",
+      "clear import",
+      "return to holdings"
+    ]
+  },
+  "initialization_profile": {
+    "date": "2026-12-05",
+    "purpose": "Locate remaining startup work. Profiling adds overhead, so its navigation times are excluded from the before/after timing comparison.",
+    "observations": [
+      "The phase before router_started includes framework loading and Skulpt Python execution. The profile does not isolate that whole phase as a single platform delay.",
+      "Importing Form1 still includes Python parsing, compilation and generated module execution.",
+      "Applying saved holdings still spends time on component style updates and browser layout.",
+      "This investigation did not establish a further change that would reach the 50 percent reduction target."
+    ]
+  }
 }
