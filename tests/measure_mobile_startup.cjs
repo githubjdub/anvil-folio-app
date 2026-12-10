@@ -59,7 +59,8 @@ function fixtureAction(action) {
 }
 function save() { fs.writeFileSync(reportPath,JSON.stringify(report,null,2)+'\n'); }
 function sourceHashes() {
-  const sections=['TransactionEditor','AllocationView','PerformanceView'];
+  const sections=['TransactionEditor','AllocationView','PerformanceView',
+    'PortfolioHoldings','PortfolioHoldingTableRow'];
   return Object.fromEntries(['client_code/Router/__init__.py', 'client_code/Router/form_template.html', 'client_code/Form1/__init__.py', 'client_code/portfolio_charts.py', 'server_code/portfolios.py', 'anvil.yaml', 'client_code/Form1/form_template.html', 'theme/assets/theme.css',
     'client_code/portfolio_sections.py','client_code/portfolio_actions.py',
     ...sections.flatMap(name=>['__init__.py','form_template.html'].map(file=>`client_code/Components/${name}/${file}`))].map(name => [
@@ -108,8 +109,10 @@ function refreshAppUrl() {
 }
 function expectedSource() {
   const template=fs.readFileSync('client_code/Form1/form_template.html','utf8');
+  const holdings=fs.readFileSync('client_code/Components/PortfolioHoldings/form_template.html','utf8');
   return {
     layout: template.match(/data-startup-layout="([^"]+)"/)?.[1] || null,
+    holdings: holdings.match(/data-holdings-render="([^"]+)"/)?.[1] || null,
     builtInInputs: (template.match(/'folio-input'/g) || []).length,
     sharedAnimationClock: fs.readFileSync('anvil.yaml','utf8').includes('incoming.startTime = outgoing.startTime')
   };
@@ -117,6 +120,7 @@ function expectedSource() {
 function observedSource() {
   return {
     layout: document.querySelector('.portfolio-app')?.getAttribute('data-startup-layout') || null,
+    holdings: document.querySelector('.portfolio-holdings')?.getAttribute('data-holdings-render') || null,
     builtInInputs: document.querySelectorAll('.portfolio-app input.anvil-role-folio-input').length,
     sharedAnimationClock: Array.from(document.scripts).some(script=>script.textContent.includes('incoming.startTime = outgoing.startTime'))
   };
@@ -232,6 +236,33 @@ async function verify() {
     return;
   }
   await page.waitForFunction(() => document.querySelectorAll('.portfolio-holdings-table-row').length===8);
+  // Deferred item templates must still support the table's normal controls.
+  await page.locator('.portfolio-holdings-sort[data-sort="symbol"]').click();
+  await page.waitForFunction(() => {
+    const symbols=Array.from(document.querySelectorAll('.portfolio-holdings-table-row .anvil-role-portfolio-holdings-symbol'),n=>n.textContent.trim());
+    return symbols.length===8 && symbols.every((name,i)=>!i || symbols[i-1].localeCompare(name)<=0);
+  });
+  await page.locator('.portfolio-holdings-sort[data-sort="symbol"]').click();
+  await page.waitForFunction(() => {
+    const symbols=Array.from(document.querySelectorAll('.portfolio-holdings-table-row .anvil-role-portfolio-holdings-symbol'),n=>n.textContent.trim());
+    return symbols.length===8 && symbols.every((name,i)=>!i || symbols[i-1].localeCompare(name)>=0);
+  });
+  const search=page.locator('input.anvil-role-portfolio-holdings-search');
+  await search.fill('NO_MATCH_BENCHMARK');
+  await page.waitForFunction(()=>document.querySelectorAll('.portfolio-holdings-table-row').length===0);
+  await page.getByText('No holdings match these filters. Try All traded securities or clear your search.',{exact:true}).waitFor({state:'visible'});
+  await search.fill('');
+  await page.waitForFunction(()=>document.querySelectorAll('.portfolio-holdings-table-row').length===8);
+  await page.locator('.portfolio-holdings-sort[data-sort="weight"]').click();
+  const history=page.locator('.portfolio-holdings-share-history').first();
+  await history.locator('summary').click();
+  await history.locator('.portfolio-holdings-history-row').first().waitFor({state:'visible'});
+  await history.locator('summary').click();
+  await history.locator('.portfolio-holdings-history-row').first().waitFor({state:'hidden'});
+  const activity=page.locator('.portfolio-holdings-activity-details');
+  await activity.locator('summary').click();
+  await activity.locator('.portfolio-holdings-activity-group').first().waitFor({state:'visible'});
+  await activity.locator('summary').click();
   await page.getByText('Performance History',{exact:true}).click();
   await page.locator('.comparison-card .js-plotly-plot').first().waitFor({state:'visible',timeout:60000});
   await page.getByRole('button',{name:'Custom',exact:true}).click();
@@ -262,7 +293,8 @@ async function verify() {
   await page.getByRole('button',{name:'Clear import',exact:true}).click();
   await page.getByText('Top Holdings',{exact:true}).click();
   report.verification = {passed:true, source_sha256:sourceHashes(),
-    checks:['saved values','deferred history','performance chart','custom dates','chart expansion',
+    checks:['saved values','holdings sort in both directions','empty search and recovery',
+      'quarterly history disclosure','activity disclosure','deferred history','performance chart','custom dates','chart expansion',
       'allocation chart and view selection','transaction editor','PDF page-zero rejection',
       'unsent input retained across tabs','clear import','return to holdings']};
   save();

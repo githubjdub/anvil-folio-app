@@ -9,6 +9,8 @@ class PortfolioHoldings(PortfolioHoldingsTemplate):
 
   def __init__(self, **properties):
     super().__init__(**properties)
+    self._table_template_ready = False
+    self._activity_template_ready = False
     self._source = None
     self._selected = ()
     self._classification = ()
@@ -140,6 +142,9 @@ class PortfolioHoldings(PortfolioHoldingsTemplate):
     groups = [dict(group, count_text=str(len(group["symbols"])),
                    chips=[{"symbol": symbol, "kind": group["key"]} for symbol in group["symbols"]])
               for group in snapshot["activity_groups"] if group["symbols"]]
+    if groups and not self._activity_template_ready:
+      self.activity_panel.item_template = "M3_App_1.Components.PortfolioActivityGroup"
+      self._activity_template_ready = True
     self.activity_panel.items = groups
     self.no_activity_label.visible = not groups
     self._activity_snapshot = snapshot
@@ -172,6 +177,10 @@ class PortfolioHoldings(PortfolioHoldingsTemplate):
                            self.activity_dropdown.selected_value or "all",
                            self._sort_key, self.position_dropdown.selected_value or "open",
                            descending=self._sort_descending)
+    if rows and not self._table_template_ready:
+      # The empty startup shell does not need the row Forms or their imports.
+      self.holdings_panel.item_template = "M3_App_1.Components.PortfolioHoldingTableRow"
+      self._table_template_ready = True
     self.holdings_panel.items = [dict(row,
       shares_text=format(row["shares"], ",.8f").rstrip("0").rstrip("."),
       value_text="$%s" % format(row["market_value"], ",.2f"),

@@ -2275,6 +2275,12 @@ input.anvil-role-portfolio-holdings-search:focus-visible { outline: 2px solid va
 .anvil-role-portfolio-holdings-symbol { color: var(--ink); font-size: 14px; font-weight: 750; }
 .anvil-role-portfolio-holdings-company { color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
 .anvil-role-portfolio-holdings-number { font-size: 13px; font-variant-numeric: tabular-nums; }
+/* Paired read-only lines share one Label, reducing startup work per holding. */
+.portfolio-holdings-table-row .anvil-role-portfolio-holdings-text-pair .anvil-label-text { display: block; white-space: pre-line; font-size: 10px; line-height: 1.5; color: var(--muted); }
+.portfolio-holdings-table-row .anvil-role-portfolio-holdings-text-pair .anvil-label-text::first-line { font-size: 13px; color: var(--ink); }
+.portfolio-holdings-table-row .anvil-role-portfolio-holdings-company .anvil-label-text::first-line { font-size: 11px; color: var(--muted); }
+.portfolio-holdings-return.is-positive .anvil-role-portfolio-holdings-text-pair .anvil-label-text::first-line { color: var(--mint-strong); }
+.portfolio-holdings-return.is-negative .anvil-role-portfolio-holdings-text-pair .anvil-label-text::first-line { color: var(--negative); }
 .anvil-role-portfolio-holdings-activity { color: var(--muted); font-size: 12px; }
 .portfolio-holdings-weight-track { height: 4px; width: 90px; max-width: 100%; background: var(--surface-raised); border-radius: 3px; margin-top: 6px; overflow: hidden; }
 .portfolio-holdings-weight-fill { display: block; height: 100%; background: var(--blue); border-radius: 3px; }

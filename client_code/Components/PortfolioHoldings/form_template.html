@@ -1,4 +1,4 @@
-<section class="portfolio-holdings">
+<section class="portfolio-holdings" data-holdings-render="compact-labels-v2">
   <div class="portfolio-holdings-periodbar">
     <div><anvil-component type="Label" name="period_label" prop:role="portfolio-holdings-period" prop:spacing_above="none" prop:spacing_below="none"></anvil-component></div>
     <anvil-component type="DropDown" name="quarter_dropdown" prop:role="portfolio-holdings-quarter" prop:tooltip="Choose the holdings quarter"></anvil-component>
@@ -10,7 +10,7 @@
       <details class="portfolio-holdings-activity-details" anvil:dom-node="activity_details" anvil:on-dom:toggle="self.activity_toggle">
         <summary>Your trading activity</summary>
         <p class="portfolio-holdings-activity-note">Logged buys and sells in this quarter</p>
-        <anvil-component type="RepeatingPanel" name="activity_panel" prop:item_template="M3_App_1.Components.PortfolioActivityGroup" prop:role="portfolio-holdings-activity-list"></anvil-component>
+        <anvil-component type="RepeatingPanel" name="activity_panel" prop:role="portfolio-holdings-activity-list"></anvil-component>
         <anvil-component type="Label" name="no_activity_label" prop:text="No logged trades in this quarter." prop:role="portfolio-help"></anvil-component>
       </details>
     </div>
@@ -32,7 +32,7 @@
             <span anvil:name="value_header" role="columnheader" aria-sort="none"><button type="button" class="portfolio-holdings-sort" data-sort="value" title="Sort by market value; select again to reverse" anvil:on-dom:click="self.sort_click"><span>Market value</span><span class="portfolio-holdings-sort-arrows" aria-hidden="true"></span></button></span>
             <span anvil:name="return_header" role="columnheader" aria-sort="none"><button type="button" class="portfolio-holdings-sort" data-sort="return" title="Sort by price return; select again to reverse" anvil:on-dom:click="self.sort_click"><span>Price return while held</span><span class="portfolio-holdings-sort-arrows" aria-hidden="true"></span></button></span>
           </div>
-          <anvil-component type="RepeatingPanel" name="holdings_panel" prop:item_template="M3_App_1.Components.PortfolioHoldingTableRow" prop:role="portfolio-holdings-table-rows"></anvil-component>
+          <anvil-component type="RepeatingPanel" name="holdings_panel" prop:role="portfolio-holdings-table-rows"></anvil-component>
         </div>
       </div>
       <anvil-component type="Label" name="filter_empty_label" prop:text="No holdings match these filters. Try All traded securities or clear your search." prop:role="portfolio-help"></anvil-component>

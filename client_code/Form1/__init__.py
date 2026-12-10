@@ -529,6 +529,10 @@ class Form1(Form1Template):
       self.readout_tab_context.text = "%s · Sync history to see your readout" % name
 
   def _apply_readout_page(self, redraw=False):
+    # Startup applies account metadata, clears the previous analysis, then
+    # selects the saved holdings. Only the final redraw needs to touch the UI.
+    if self._defer_control_updates and not redraw:
+      return
     has_analysis = self._history is not None or self._startup_overview is not None
     tool = {"retirement": "retirement_form", "tax_estimator": "tax_estimator_form",
             "notifications": "notifications_form", "dividends": "income_form",

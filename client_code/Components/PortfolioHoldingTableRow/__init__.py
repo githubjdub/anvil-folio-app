@@ -26,11 +26,13 @@ class PortfolioHoldingTableRow(PortfolioHoldingTableRowTemplate):
 
   def prepare_share_bars(self):
     if not self._bars_mounted:
+      self.share_bars.item_template = "M3_App_1.Components.PortfolioShareBar"
       self.share_bars.items = self._history_rows
       self._bars_mounted = True
 
   def history_toggle(self, event):
     if event.currentTarget.open and not self._history_mounted:
       self.prepare_share_bars()
+      self.share_history.item_template = "M3_App_1.Components.PortfolioShareHistoryRow"
       self.share_history.items = self._history_rows
       self._history_mounted = True
