@@ -21,7 +21,9 @@ const reportPath = process.argv[2] || '/tmp/folio-mobile-startup-results.json';
 const report = {
   settings: {viewport: {width:393, height:851}, device_scale_factor:3,
     mobile:true, touch:true, fresh_tab_per_run:true, latency_ms:150, download_bits_per_second:1600000,
-    upload_bits_per_second:750000, cpu_slowdown:4},
+    upload_bits_per_second:750000, cpu_slowdown:4,
+    cold_cache:'HTTP cache cleared; service-worker storage and remembered sign-in retained',
+    warm_cache:'HTTP cache and service-worker storage retained'},
   scope: 'Headless Chromium in the agent environment, simulated mobile connection and CPU. Not a measurement on an actual iPhone or the production host. Synthetic saved portfolio; no external market fetches.',
   milestones: {portfolio_frame:'Paint opportunity after the portfolio Form attaches (framework opening screen cleared).',
     values_frame:'Paint opportunity after saved portfolio totals and holdings are applied.',
@@ -171,7 +173,8 @@ async function measure(label, samples, empty=false, desktop=false) {
         paints:Object.fromEntries(performance.getEntriesByType('paint').map(x=>[x.name,Math.round(x.startTime*10)/10])),
         visible_frames:window.folioBenchmarkFrames,
         document:{response_end_ms:performance.getEntriesByType('navigation')[0].responseEnd,
-          transfer_bytes:performance.getEntriesByType('navigation')[0].transferSize},
+          transfer_bytes:performance.getEntriesByType('navigation')[0].transferSize,
+          service_worker_controlled:!!navigator.serviceWorker?.controller},
         summary:document.querySelector('.anvil-role-portfolio-summary-value')?.textContent.trim(),
         holdings:document.querySelectorAll('.portfolio-holdings-table-row').length,
         resources:performance.getEntriesByType('resource').map(x=>({name:new URL(x.name).pathname.split('/').pop(),
@@ -232,8 +235,7 @@ async function verify() {
   await page.waitForFunction(() => window.folioStartupTimings ||
     document.body.innerText.includes('This app has experienced an error'), null, {timeout:90000});
   if(await page.evaluate(() => !window.folioStartupTimings)) {
-    console.log('VERIFY_FAILED '+sanitize(JSON.stringify(await diagnostics())));
-    return;
+    throw new Error('Startup verification failed: '+sanitize(JSON.stringify(await diagnostics())));
   }
   await page.waitForFunction(() => document.querySelectorAll('.portfolio-holdings-table-row').length===8);
   // Deferred item templates must still support the table's normal controls.
