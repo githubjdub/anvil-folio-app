@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import unittest
 
 from test_portfolio_workspace import APP, Control, Names, Portfolio, User, WorkspaceHarness
-from test_navigation_cache import source_namespace
+from test_navigation_cache import AppOfflineError, RuntimeUnavailableError, source_namespace
 
 
 class StartupValuesTests(unittest.TestCase):
@@ -123,7 +123,9 @@ class StartupValuesTests(unittest.TestCase):
             startup_performance=h.namespace['startup_performance'],
             anvil=SimpleNamespace(
                 users=SimpleNamespace(get_user=lambda: h.user),
-                server=SimpleNamespace(call=h.server_call, no_loading_indicator=nullcontext()),
+                server=SimpleNamespace(call=h.server_call, no_loading_indicator=nullcontext(),
+                                       RuntimeUnavailableError=RuntimeUnavailableError,
+                                       AppOfflineError=AppOfflineError),
                 js=SimpleNamespace(report_exceptions=lambda fn: fn,
                     window=SimpleNamespace(setTimeout=lambda fn, ms: callbacks.append(fn))))))
         request = namespace['StartupRequest']('a', None)
@@ -159,6 +161,28 @@ class StartupValuesTests(unittest.TestCase):
         self.assertFalse(h.form._busy)
         self.assertEqual(h.account_reads, 0)
         self.assertEqual(len(h.calls), 1)
+
+    def test_recovered_prefetch_displays_saved_values_then_loads_history(self):
+        h = self.ready()
+        request, callbacks = self.prefetch(h)
+        def fail():
+            h.startup_hook = None
+            raise RuntimeUnavailableError('Temporary disconnect')
+        h.startup_hook = fail
+        callbacks.pop(0)()
+        callbacks.pop(0)()  # Show the Form while the retry is queued.
+        self.assertFalse(request.done)
+        self.assertFalse(h.form.results_section.visible)
+        while callbacks:
+            callbacks.pop(0)()
+        self.assertTrue(h.form.results_section.visible)
+        self.assertIs(h.form._startup_overview, request.result['overview'])
+        self.assertIsNone(h.form._startup_request)
+        self.assertEqual([name for name, args in h.calls], ['get_portfolio_startup'] * 2)
+        h.run_idle()
+        self.assertEqual(h.form._history, h.result)
+        self.assertFalse(h.form._busy)
+        self.assertFalse(h.form._startup_loading)
 
     def test_failed_prefetch_releases_controls_without_retrying_or_enabling_partial_data(self):
         h = self.ready()

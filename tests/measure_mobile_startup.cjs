@@ -1,7 +1,8 @@
 /* Real Chromium benchmark. Install Playwright outside the app, then run:
  * NODE_PATH=/tmp/folio-mobile-benchmark/node_modules node tests/measure_mobile_startup.cjs [output.json]
  * Run in an interactive terminal. Send JSON lines: {"action":"measure","label":"before","samples":3},
- * {"action":"measure","label":"after","samples":3}, {"action":"verify"}, {"action":"finish"}.
+ * {"action":"measure","label":"after","samples":3}, {"action":"verify"},
+ * {"action":"verify_empty"}, {"action":"finish"}. Run verify_empty last: it removes saved fixture data.
  * Keep this process alive across app edits: same URL, login, data and browser.
  * No temporary app URL, password, cookie or account identifier is saved.
  */
@@ -42,10 +43,12 @@ function configurePage(target) {
 }
 function cli(args, stdin) {
   let result=spawnSync('anvil',args,{input:stdin,encoding:'utf8',timeout:90000,maxBuffer:8*1024*1024});
-  // REPL workers can disconnect while an earlier worker is being released.
-  // Fixture operations are idempotent; this is outside measured browser runs.
-  if(args[0]==='repl' && result.status!==0 && /RuntimeUnavailableError/.test(result.stderr)) {
-    console.log('Retrying unavailable temporary REPL worker.');
+  // Temporary workers and environment-URL reads can fail during a restart.
+  // These fixture/setup operations are idempotent and outside timed runs.
+  const setupFailure=output => (args[0]==='repl' && /RuntimeUnavailableError/.test(output)) ||
+    (args.join(' ')==='--json env url' && /Failed to get environment URL: 5\d\d/.test(output));
+  if(result.status!==0 && setupFailure(result.stderr+result.stdout)) {
+    console.log('Retrying temporary environment setup once.');
     result=spawnSync('anvil',args,{input:stdin,encoding:'utf8',timeout:90000,maxBuffer:8*1024*1024});
   }
   if(result.status!==0) throw new Error(sanitize(result.stderr || result.stdout || result.error));
@@ -64,7 +67,7 @@ function sourceHashes() {
   const sections=['TransactionEditor','AllocationView','PerformanceView',
     'PortfolioHoldings','PortfolioHoldingTableRow'];
   return Object.fromEntries(['client_code/Router/__init__.py', 'client_code/Router/form_template.html', 'client_code/Form1/__init__.py', 'client_code/portfolio_charts.py', 'server_code/portfolios.py', 'anvil.yaml', 'client_code/Form1/form_template.html', 'theme/assets/theme.css',
-    'client_code/portfolio_sections.py','client_code/portfolio_actions.py',
+    'client_code/portfolio_sections.py','client_code/portfolio_actions.py','client_code/workspace_cache.py',
     ...sections.flatMap(name=>['__init__.py','form_template.html'].map(file=>`client_code/Components/${name}/${file}`))].map(name => [
     name, fs.existsSync(name) ? createHash('sha256').update(fs.readFileSync(name)).digest('hex') : null
   ]));
@@ -302,6 +305,37 @@ async function verify() {
   save();
   console.log('VERIFIED: '+report.verification.checks.join(', ')+'.');
 }
+async function verifyEmptyAccount() {
+  // Only remove this process's random synthetic fixture. Close the app before
+  // the REPL touches it so there is no concurrent history request.
+  await page.close();
+  page=configurePage(await context.newPage());
+  fixtureAction('empty');
+  await waitForCurrentSource();
+  await page.waitForFunction(()=>window.folioStartupTimings,null,{timeout:90000});
+  await page.waitForFunction(()=>{
+    const label=document.querySelector('.anvil-role-market-status-title')?.textContent.trim();
+    return label && !label.includes('Checking');
+  },null,{timeout:30000});
+  const state=await page.evaluate(()=>({
+    summary:document.querySelector('.anvil-role-portfolio-summary-value')?.textContent.trim(),
+    holdings:document.querySelectorAll('.portfolio-holdings-table-row').length,
+    empty_portfolio_picker:document.body.innerText.includes('No saved portfolios yet'),
+    market_status:document.querySelector('.anvil-role-market-status-title')?.textContent.trim(),
+    ready:!!window.folioStartupTimings,
+    marks:Object.fromEntries(performance.getEntriesByType('mark').filter(x=>x.name.startsWith('folio:')).map(x=>[x.name.slice(6),Math.round(x.startTime*10)/10]))
+  }));
+  state.loading_saved_portfolio=await page.getByText('Loading your saved portfolio…',{exact:true}).isVisible();
+  state.new_portfolio_enabled=await page.getByRole('button',{name:'New portfolio',exact:true}).isEnabled();
+  if(state.summary!=='—' || state.holdings!==0 || !state.empty_portfolio_picker ||
+     state.loading_saved_portfolio || !state.new_portfolio_enabled) {
+    throw new Error('Empty account did not finish startup: '+sanitize(JSON.stringify(state)));
+  }
+  report.empty_account_verification={passed:true,source_sha256:sourceHashes(),
+    profile:'mobile_viewport_unthrottled',...state};
+  save();
+  console.log('VERIFIED: authenticated empty account completes startup, enables controls and updates market status.');
+}
 async function main() {
   refreshAppUrl();
   fixtureAction('create');
@@ -320,6 +354,7 @@ async function main() {
     if(command.action==='measure') await measure(command.label,command.samples || 3);
     if(command.action==='measure_empty') await measureEmpty(command.label,command.samples || 3,command.desktop || false);
     if(command.action==='verify') await verify();
+    if(command.action==='verify_empty') await verifyEmptyAccount();
     if(command.action==='idle') await page.goto('about:blank');
     if(command.action==='inspect') console.log('INSPECT '+sanitize(JSON.stringify(await diagnostics())));
     if(command.action==='eval') console.log('EVAL '+sanitize(JSON.stringify(await page.evaluate(command.expression))));

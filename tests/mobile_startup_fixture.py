@@ -48,6 +48,12 @@ if benchmark_action == "create":
     print("FIXTURE " + json.dumps(dict(securities=len(symbols), sessions=len(days),
                                       benchmarks=["sp500_total", "sp500_price"],
                                       market_value=analysis["metrics"]["market_value"])))
+elif benchmark_action == "empty":
+    assert user is not None
+    for name in ("portfolios", "portfolio_directory", "investor_profiles"):
+        for row in getattr(app_tables, name).search(owner=user):
+            row.delete()
+    print("Temporary benchmark account has no saved portfolios")
 elif benchmark_action == "cleanup":
     if user is not None:
         for name in ("notification_messages", "notification_deliveries", "notification_settings",

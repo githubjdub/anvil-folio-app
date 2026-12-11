@@ -26,14 +26,17 @@ class StartupRequest:
     self.succeeded = False
     self.result = None
     self._cancelled = False
+    self._retried = False
     self._ready = None
 
   def start(self, on_started):
     def load():
-      self.started = True
-      # A server call yields to the browser. Build the Form in that interval,
-      # including when the request fails or the account has just changed.
-      anvil.js.window.setTimeout(anvil.js.report_exceptions(on_started), 0)
+      retry_scheduled = False
+      if not self.started:
+        self.started = True
+        # A server call yields to the browser. Build the Form in that interval,
+        # including when the request fails or the account has just changed.
+        anvil.js.window.setTimeout(anvil.js.report_exceptions(on_started), 0)
       try:
         user = anvil.users.get_user()
         if self._cancelled or user is None or user.get_id() != self.account_id:
@@ -45,11 +48,21 @@ class StartupRequest:
         if not self._cancelled:
           self.result = result
           self.succeeded = True
+      # The runtime exposes RuntimeUnavailableError; the client stubs omit it.
+      except (getattr(anvil.server, "RuntimeUnavailableError"), anvil.server.AppOfflineError):
+        if self._retried or self._cancelled:
+          raise
+        # A reconnect must not leave the initial values permanently pending.
+        # Retry this read once, without rebuilding the Form or delaying success.
+        self._retried = True
+        anvil.js.window.setTimeout(anvil.js.report_exceptions(load), 500)
+        retry_scheduled = True
       finally:
-        self.done = True
-        ready, self._ready = self._ready, None
-        if ready is not None:
-          self.when_ready(ready)
+        if not retry_scheduled:
+          self.done = True
+          ready, self._ready = self._ready, None
+          if ready is not None:
+            self.when_ready(ready)
 
     anvil.js.window.setTimeout(anvil.js.report_exceptions(load), 0)
 

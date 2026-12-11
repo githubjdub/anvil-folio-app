@@ -869,7 +869,7 @@
     ]
   },
   "measurement_date": "2026-12-11T12:35:15.952436+00:00",
-  "status": "measurement_in_progress",
+  "status": "completed_with_verification_limitations",
   "comparison": "Three cold/warm pairs per version in one Chromium process, browser context, synthetic account and saved portfolio. Unprofiled timings use the same milestones as the previous report.",
   "baseline_source_revision": "e972bd44f7554a4dea3a6aca5218f9a87d2035ad",
   "optimized_source_revision": "b2c1eae8ac62f27f5a0f4273732af8102ee2d09c",
@@ -1040,6 +1040,701 @@
     "Chromium uses a 393 by 851 viewport, 150 ms latency, 1.6 Mbps download, 0.75 Mbps upload and 4x CPU slowdown. Actual iPhone/Safari and the Anvil Editor runner were not timed.",
     "Cold clears HTTP cache while retaining service-worker storage and remembered sign-in. Warm retains both caches.",
     "First contentful paint measures the opening indicator. The full app and portfolio values use their existing separate frame marks.",
-    "Run-to-run variation remains. The observed medians are not guaranteed speeds for every device or network."
-  ]
+    "Run-to-run variation remains. The observed medians are not guaranteed speeds for every device or network.",
+    "The final six runs were collected after an environment restart and must not be presented as a same-session comparison with the earlier twelve runs.",
+    "One new baseline attempt failed with a downlink disconnect. Later final-build interaction and empty-account browser checks were blocked by repeated temporary environment-URL HTTP 500 errors.",
+    "The observed transient disconnect reproduces the placeholder symptom but does not establish why the user's Anvil Editor account had no saved portfolio.",
+    "The controlled improvements are modest and the ranges overlap. Neither a 50 percent reduction nor a 1\u20132 second full-app startup was achieved."
+  ],
+  "final_recheck": {
+    "settings": {
+      "viewport": {
+        "width": 393,
+        "height": 851
+      },
+      "device_scale_factor": 3,
+      "mobile": true,
+      "touch": true,
+      "fresh_tab_per_run": true,
+      "latency_ms": 150,
+      "download_bits_per_second": 1600000,
+      "upload_bits_per_second": 750000,
+      "cpu_slowdown": 4,
+      "cold_cache": "HTTP cache cleared; service-worker storage and remembered sign-in retained",
+      "warm_cache": "HTTP cache and service-worker storage retained"
+    },
+    "scope": "Headless Chromium in the agent environment, simulated mobile connection and CPU. Not a measurement on an actual iPhone or the production host. Synthetic saved portfolio; no external market fetches.",
+    "milestones": {
+      "portfolio_frame": "Paint opportunity after the portfolio Form attaches (framework opening screen cleared).",
+      "values_frame": "Paint opportunity after saved portfolio totals and holdings are applied.",
+      "ready_frame": "Paint opportunity after deferred history is available.",
+      "first_contentful_paint": "Browser FCP can be the framework loading screen, not the app."
+    },
+    "runs": [
+      {
+        "label": "final_recheck",
+        "cache": "cold",
+        "sample": 1,
+        "scenario": "saved",
+        "profile": "mobile_throttled",
+        "source_sha256": {
+          "client_code/Router/__init__.py": "3ef26df27bdd7b33a667db1f902205db6fc62fe1d4e485a51e62ae5e27703c87",
+          "client_code/Router/form_template.html": "bba289c4f9bf9ad85342a5edb86beef4f8443a73e8adb5e5807605bf57db1183",
+          "client_code/Form1/__init__.py": "35ebbb2d02ae5dc16121cebac4495923b2331ba2b5d6d2bf90089e52e82542a7",
+          "client_code/portfolio_charts.py": "dda2e182d4ff46275dca4c562e56a4250e825b3c364880c0db3485bb8eb59748",
+          "server_code/portfolios.py": "20363c9e0c028ae8bb2c1210ed9a43a5aa46a30739ca1d2bf280441dcfa8552f",
+          "anvil.yaml": "8b586f924fa288fa6a4564eea701e9892019edb4425d56903ecc09db4042223d",
+          "client_code/Form1/form_template.html": "54fdd751ed8fc32755a31fd5b64fc6792ed6b47f68d7a75a1a8c2d9940452786",
+          "theme/assets/theme.css": "151cc43e1ea0d8aa41bbb88ea5c754d25f0c9048fa0d5f0f1497970b67646cc8",
+          "client_code/portfolio_sections.py": "6598b9771401185ce7faf79ceff1621b6c1aa92603d7889ac07da17282c0ba75",
+          "client_code/portfolio_actions.py": "820ea94a84cb13b0e83b205146c9e77dd69b28e3fd74921dffa99144d614d90e",
+          "client_code/workspace_cache.py": "18403d5cd7a5572d910aafb385cc42762cd203ca1b7010e979b96d08c9244672",
+          "client_code/Components/TransactionEditor/__init__.py": "82ee29f78b46cc906ab446e506084c4726eee199d8f9dcbff9287498a92a0853",
+          "client_code/Components/TransactionEditor/form_template.html": "498a556b06f3360dd3c853c2ba17da8b83a20733c1fce11ccda4726ab600b63f",
+          "client_code/Components/AllocationView/__init__.py": "5f1080d4962cf9d7a46cdcfff8500315a85ee65c537997922b3f38773b2e6746",
+          "client_code/Components/AllocationView/form_template.html": "c053f52cb1358ab4687c3ee8c6359d91824d60c8965c305c419810af7b2ce9df",
+          "client_code/Components/PerformanceView/__init__.py": "f7d79165292a855ef39ab47056fcf71ce819e56bbb0b74eeccd3644d48e94efa",
+          "client_code/Components/PerformanceView/form_template.html": "eb0c808c20b09824b0140011443e121feda14bb3f28b91748c4392e64a0b3356",
+          "client_code/Components/PortfolioHoldings/__init__.py": "826fef1d313d004a902561581f757dc9b4ca68b1ef8a66fd29fd12d2df722eb4",
+          "client_code/Components/PortfolioHoldings/form_template.html": "4f00667b64bc7bad4bd43afefda4979b30631f0c06d25a4a47622460a943b917",
+          "client_code/Components/PortfolioHoldingTableRow/__init__.py": "0c492223c311ca4e4a39636124901e6d0c90a443fa5e828fd81348589684340b",
+          "client_code/Components/PortfolioHoldingTableRow/form_template.html": "489034879761649477ecc2e0aff7de2f34b4caf77257e101409e385e09b99034"
+        },
+        "revision": "8889f6b98caebb6329f3ec89a79ff70a1e0001c1",
+        "marks": {
+          "router_started": 9927.8,
+          "values_load_start": 11019.4,
+          "portfolio_import_start": 11284.4,
+          "portfolio_import_end": 14071,
+          "portfolio_build_start": 15334.5,
+          "portfolio_template_ready": 15408.4,
+          "portfolio_shell_ready": 15820.5,
+          "values_load_end": 15875.3,
+          "portfolio_attached": 16293.7,
+          "portfolio_frame": 16586,
+          "values_ready": 19423.5,
+          "values_frame": 19986.6
+        },
+        "paints": {
+          "first-paint": 1384,
+          "first-contentful-paint": 1384
+        },
+        "visible_frames": {
+          "early_screen": 1414.7,
+          "opening_screen": 10217.8,
+          "portfolio_header": 16588.7
+        },
+        "document": {
+          "response_end_ms": 3572,
+          "transfer_bytes": 1872884,
+          "service_worker_controlled": true
+        },
+        "summary": "$8,032.00",
+        "holdings": 8,
+        "rendered_source": {
+          "layout": "lean-startup-v3",
+          "holdings": "compact-labels-v2",
+          "builtInInputs": 2,
+          "sharedAnimationClock": true
+        }
+      },
+      {
+        "label": "final_recheck",
+        "cache": "warm",
+        "sample": 1,
+        "scenario": "saved",
+        "profile": "mobile_throttled",
+        "source_sha256": {
+          "client_code/Router/__init__.py": "3ef26df27bdd7b33a667db1f902205db6fc62fe1d4e485a51e62ae5e27703c87",
+          "client_code/Router/form_template.html": "bba289c4f9bf9ad85342a5edb86beef4f8443a73e8adb5e5807605bf57db1183",
+          "client_code/Form1/__init__.py": "35ebbb2d02ae5dc16121cebac4495923b2331ba2b5d6d2bf90089e52e82542a7",
+          "client_code/portfolio_charts.py": "dda2e182d4ff46275dca4c562e56a4250e825b3c364880c0db3485bb8eb59748",
+          "server_code/portfolios.py": "20363c9e0c028ae8bb2c1210ed9a43a5aa46a30739ca1d2bf280441dcfa8552f",
+          "anvil.yaml": "8b586f924fa288fa6a4564eea701e9892019edb4425d56903ecc09db4042223d",
+          "client_code/Form1/form_template.html": "54fdd751ed8fc32755a31fd5b64fc6792ed6b47f68d7a75a1a8c2d9940452786",
+          "theme/assets/theme.css": "151cc43e1ea0d8aa41bbb88ea5c754d25f0c9048fa0d5f0f1497970b67646cc8",
+          "client_code/portfolio_sections.py": "6598b9771401185ce7faf79ceff1621b6c1aa92603d7889ac07da17282c0ba75",
+          "client_code/portfolio_actions.py": "820ea94a84cb13b0e83b205146c9e77dd69b28e3fd74921dffa99144d614d90e",
+          "client_code/workspace_cache.py": "18403d5cd7a5572d910aafb385cc42762cd203ca1b7010e979b96d08c9244672",
+          "client_code/Components/TransactionEditor/__init__.py": "82ee29f78b46cc906ab446e506084c4726eee199d8f9dcbff9287498a92a0853",
+          "client_code/Components/TransactionEditor/form_template.html": "498a556b06f3360dd3c853c2ba17da8b83a20733c1fce11ccda4726ab600b63f",
+          "client_code/Components/AllocationView/__init__.py": "5f1080d4962cf9d7a46cdcfff8500315a85ee65c537997922b3f38773b2e6746",
+          "client_code/Components/AllocationView/form_template.html": "c053f52cb1358ab4687c3ee8c6359d91824d60c8965c305c419810af7b2ce9df",
+          "client_code/Components/PerformanceView/__init__.py": "f7d79165292a855ef39ab47056fcf71ce819e56bbb0b74eeccd3644d48e94efa",
+          "client_code/Components/PerformanceView/form_template.html": "eb0c808c20b09824b0140011443e121feda14bb3f28b91748c4392e64a0b3356",
+          "client_code/Components/PortfolioHoldings/__init__.py": "826fef1d313d004a902561581f757dc9b4ca68b1ef8a66fd29fd12d2df722eb4",
+          "client_code/Components/PortfolioHoldings/form_template.html": "4f00667b64bc7bad4bd43afefda4979b30631f0c06d25a4a47622460a943b917",
+          "client_code/Components/PortfolioHoldingTableRow/__init__.py": "0c492223c311ca4e4a39636124901e6d0c90a443fa5e828fd81348589684340b",
+          "client_code/Components/PortfolioHoldingTableRow/form_template.html": "489034879761649477ecc2e0aff7de2f34b4caf77257e101409e385e09b99034"
+        },
+        "revision": "8889f6b98caebb6329f3ec89a79ff70a1e0001c1",
+        "marks": {
+          "router_started": 8443.8,
+          "values_load_start": 9682.2,
+          "portfolio_import_start": 9984.6,
+          "portfolio_import_end": 13026.9,
+          "portfolio_build_start": 14307.9,
+          "portfolio_template_ready": 14359,
+          "portfolio_shell_ready": 14839.7,
+          "values_load_end": 14895,
+          "portfolio_attached": 15333.2,
+          "portfolio_frame": 15687.1,
+          "values_ready": 18724,
+          "values_frame": 19489.3
+        },
+        "paints": {
+          "first-paint": 1284,
+          "first-contentful-paint": 1284
+        },
+        "visible_frames": {
+          "early_screen": 1310.9,
+          "opening_screen": 8793,
+          "portfolio_header": 15689.6
+        },
+        "document": {
+          "response_end_ms": 1986.6999988555908,
+          "transfer_bytes": 1872884,
+          "service_worker_controlled": true
+        },
+        "summary": "$8,032.00",
+        "holdings": 8,
+        "rendered_source": {
+          "layout": "lean-startup-v3",
+          "holdings": "compact-labels-v2",
+          "builtInInputs": 2,
+          "sharedAnimationClock": true
+        }
+      },
+      {
+        "label": "final_recheck",
+        "cache": "cold",
+        "sample": 2,
+        "scenario": "saved",
+        "profile": "mobile_throttled",
+        "source_sha256": {
+          "client_code/Router/__init__.py": "3ef26df27bdd7b33a667db1f902205db6fc62fe1d4e485a51e62ae5e27703c87",
+          "client_code/Router/form_template.html": "bba289c4f9bf9ad85342a5edb86beef4f8443a73e8adb5e5807605bf57db1183",
+          "client_code/Form1/__init__.py": "35ebbb2d02ae5dc16121cebac4495923b2331ba2b5d6d2bf90089e52e82542a7",
+          "client_code/portfolio_charts.py": "dda2e182d4ff46275dca4c562e56a4250e825b3c364880c0db3485bb8eb59748",
+          "server_code/portfolios.py": "20363c9e0c028ae8bb2c1210ed9a43a5aa46a30739ca1d2bf280441dcfa8552f",
+          "anvil.yaml": "8b586f924fa288fa6a4564eea701e9892019edb4425d56903ecc09db4042223d",
+          "client_code/Form1/form_template.html": "54fdd751ed8fc32755a31fd5b64fc6792ed6b47f68d7a75a1a8c2d9940452786",
+          "theme/assets/theme.css": "151cc43e1ea0d8aa41bbb88ea5c754d25f0c9048fa0d5f0f1497970b67646cc8",
+          "client_code/portfolio_sections.py": "6598b9771401185ce7faf79ceff1621b6c1aa92603d7889ac07da17282c0ba75",
+          "client_code/portfolio_actions.py": "820ea94a84cb13b0e83b205146c9e77dd69b28e3fd74921dffa99144d614d90e",
+          "client_code/workspace_cache.py": "18403d5cd7a5572d910aafb385cc42762cd203ca1b7010e979b96d08c9244672",
+          "client_code/Components/TransactionEditor/__init__.py": "82ee29f78b46cc906ab446e506084c4726eee199d8f9dcbff9287498a92a0853",
+          "client_code/Components/TransactionEditor/form_template.html": "498a556b06f3360dd3c853c2ba17da8b83a20733c1fce11ccda4726ab600b63f",
+          "client_code/Components/AllocationView/__init__.py": "5f1080d4962cf9d7a46cdcfff8500315a85ee65c537997922b3f38773b2e6746",
+          "client_code/Components/AllocationView/form_template.html": "c053f52cb1358ab4687c3ee8c6359d91824d60c8965c305c419810af7b2ce9df",
+          "client_code/Components/PerformanceView/__init__.py": "f7d79165292a855ef39ab47056fcf71ce819e56bbb0b74eeccd3644d48e94efa",
+          "client_code/Components/PerformanceView/form_template.html": "eb0c808c20b09824b0140011443e121feda14bb3f28b91748c4392e64a0b3356",
+          "client_code/Components/PortfolioHoldings/__init__.py": "826fef1d313d004a902561581f757dc9b4ca68b1ef8a66fd29fd12d2df722eb4",
+          "client_code/Components/PortfolioHoldings/form_template.html": "4f00667b64bc7bad4bd43afefda4979b30631f0c06d25a4a47622460a943b917",
+          "client_code/Components/PortfolioHoldingTableRow/__init__.py": "0c492223c311ca4e4a39636124901e6d0c90a443fa5e828fd81348589684340b",
+          "client_code/Components/PortfolioHoldingTableRow/form_template.html": "489034879761649477ecc2e0aff7de2f34b4caf77257e101409e385e09b99034"
+        },
+        "revision": "8889f6b98caebb6329f3ec89a79ff70a1e0001c1",
+        "marks": {
+          "router_started": 9052.8,
+          "values_load_start": 10093.7,
+          "portfolio_import_start": 10365.7,
+          "portfolio_import_end": 13545.4,
+          "portfolio_build_start": 14713.5,
+          "portfolio_template_ready": 14784.8,
+          "portfolio_shell_ready": 15290.7,
+          "values_load_end": 15361,
+          "portfolio_attached": 15799.6,
+          "portfolio_frame": 16084,
+          "values_ready": 18991.3,
+          "values_frame": 19260.6
+        },
+        "paints": {
+          "first-paint": 1684,
+          "first-contentful-paint": 1684
+        },
+        "visible_frames": {
+          "early_screen": 1767.7,
+          "opening_screen": 9326.1,
+          "portfolio_header": 16085.8
+        },
+        "document": {
+          "response_end_ms": 2486.1000003814697,
+          "transfer_bytes": 1872884,
+          "service_worker_controlled": true
+        },
+        "summary": "$8,032.00",
+        "holdings": 8,
+        "rendered_source": {
+          "layout": "lean-startup-v3",
+          "holdings": "compact-labels-v2",
+          "builtInInputs": 2,
+          "sharedAnimationClock": true
+        }
+      },
+      {
+        "label": "final_recheck",
+        "cache": "warm",
+        "sample": 2,
+        "scenario": "saved",
+        "profile": "mobile_throttled",
+        "source_sha256": {
+          "client_code/Router/__init__.py": "3ef26df27bdd7b33a667db1f902205db6fc62fe1d4e485a51e62ae5e27703c87",
+          "client_code/Router/form_template.html": "bba289c4f9bf9ad85342a5edb86beef4f8443a73e8adb5e5807605bf57db1183",
+          "client_code/Form1/__init__.py": "35ebbb2d02ae5dc16121cebac4495923b2331ba2b5d6d2bf90089e52e82542a7",
+          "client_code/portfolio_charts.py": "dda2e182d4ff46275dca4c562e56a4250e825b3c364880c0db3485bb8eb59748",
+          "server_code/portfolios.py": "20363c9e0c028ae8bb2c1210ed9a43a5aa46a30739ca1d2bf280441dcfa8552f",
+          "anvil.yaml": "8b586f924fa288fa6a4564eea701e9892019edb4425d56903ecc09db4042223d",
+          "client_code/Form1/form_template.html": "54fdd751ed8fc32755a31fd5b64fc6792ed6b47f68d7a75a1a8c2d9940452786",
+          "theme/assets/theme.css": "151cc43e1ea0d8aa41bbb88ea5c754d25f0c9048fa0d5f0f1497970b67646cc8",
+          "client_code/portfolio_sections.py": "6598b9771401185ce7faf79ceff1621b6c1aa92603d7889ac07da17282c0ba75",
+          "client_code/portfolio_actions.py": "820ea94a84cb13b0e83b205146c9e77dd69b28e3fd74921dffa99144d614d90e",
+          "client_code/workspace_cache.py": "18403d5cd7a5572d910aafb385cc42762cd203ca1b7010e979b96d08c9244672",
+          "client_code/Components/TransactionEditor/__init__.py": "82ee29f78b46cc906ab446e506084c4726eee199d8f9dcbff9287498a92a0853",
+          "client_code/Components/TransactionEditor/form_template.html": "498a556b06f3360dd3c853c2ba17da8b83a20733c1fce11ccda4726ab600b63f",
+          "client_code/Components/AllocationView/__init__.py": "5f1080d4962cf9d7a46cdcfff8500315a85ee65c537997922b3f38773b2e6746",
+          "client_code/Components/AllocationView/form_template.html": "c053f52cb1358ab4687c3ee8c6359d91824d60c8965c305c419810af7b2ce9df",
+          "client_code/Components/PerformanceView/__init__.py": "f7d79165292a855ef39ab47056fcf71ce819e56bbb0b74eeccd3644d48e94efa",
+          "client_code/Components/PerformanceView/form_template.html": "eb0c808c20b09824b0140011443e121feda14bb3f28b91748c4392e64a0b3356",
+          "client_code/Components/PortfolioHoldings/__init__.py": "826fef1d313d004a902561581f757dc9b4ca68b1ef8a66fd29fd12d2df722eb4",
+          "client_code/Components/PortfolioHoldings/form_template.html": "4f00667b64bc7bad4bd43afefda4979b30631f0c06d25a4a47622460a943b917",
+          "client_code/Components/PortfolioHoldingTableRow/__init__.py": "0c492223c311ca4e4a39636124901e6d0c90a443fa5e828fd81348589684340b",
+          "client_code/Components/PortfolioHoldingTableRow/form_template.html": "489034879761649477ecc2e0aff7de2f34b4caf77257e101409e385e09b99034"
+        },
+        "revision": "8889f6b98caebb6329f3ec89a79ff70a1e0001c1",
+        "marks": {
+          "router_started": 9011.4,
+          "values_load_start": 10213.3,
+          "portfolio_import_start": 10574.2,
+          "portfolio_import_end": 13879.9,
+          "portfolio_build_start": 15109.1,
+          "portfolio_template_ready": 15184,
+          "portfolio_shell_ready": 15624.7,
+          "values_load_end": 15695.1,
+          "portfolio_attached": 16107.9,
+          "portfolio_frame": 16386,
+          "values_ready": 19266.8,
+          "values_frame": 19805.6
+        },
+        "paints": {
+          "first-paint": 1368,
+          "first-contentful-paint": 1368
+        },
+        "visible_frames": {
+          "early_screen": 1386.1,
+          "opening_screen": 9299,
+          "portfolio_header": 16386.2
+        },
+        "document": {
+          "response_end_ms": 1994.1000003814697,
+          "transfer_bytes": 1872884,
+          "service_worker_controlled": true
+        },
+        "summary": "$8,032.00",
+        "holdings": 8,
+        "rendered_source": {
+          "layout": "lean-startup-v3",
+          "holdings": "compact-labels-v2",
+          "builtInInputs": 2,
+          "sharedAnimationClock": true
+        }
+      },
+      {
+        "label": "final_recheck",
+        "cache": "cold",
+        "sample": 3,
+        "scenario": "saved",
+        "profile": "mobile_throttled",
+        "source_sha256": {
+          "client_code/Router/__init__.py": "3ef26df27bdd7b33a667db1f902205db6fc62fe1d4e485a51e62ae5e27703c87",
+          "client_code/Router/form_template.html": "bba289c4f9bf9ad85342a5edb86beef4f8443a73e8adb5e5807605bf57db1183",
+          "client_code/Form1/__init__.py": "35ebbb2d02ae5dc16121cebac4495923b2331ba2b5d6d2bf90089e52e82542a7",
+          "client_code/portfolio_charts.py": "dda2e182d4ff46275dca4c562e56a4250e825b3c364880c0db3485bb8eb59748",
+          "server_code/portfolios.py": "20363c9e0c028ae8bb2c1210ed9a43a5aa46a30739ca1d2bf280441dcfa8552f",
+          "anvil.yaml": "8b586f924fa288fa6a4564eea701e9892019edb4425d56903ecc09db4042223d",
+          "client_code/Form1/form_template.html": "54fdd751ed8fc32755a31fd5b64fc6792ed6b47f68d7a75a1a8c2d9940452786",
+          "theme/assets/theme.css": "151cc43e1ea0d8aa41bbb88ea5c754d25f0c9048fa0d5f0f1497970b67646cc8",
+          "client_code/portfolio_sections.py": "6598b9771401185ce7faf79ceff1621b6c1aa92603d7889ac07da17282c0ba75",
+          "client_code/portfolio_actions.py": "820ea94a84cb13b0e83b205146c9e77dd69b28e3fd74921dffa99144d614d90e",
+          "client_code/workspace_cache.py": "18403d5cd7a5572d910aafb385cc42762cd203ca1b7010e979b96d08c9244672",
+          "client_code/Components/TransactionEditor/__init__.py": "82ee29f78b46cc906ab446e506084c4726eee199d8f9dcbff9287498a92a0853",
+          "client_code/Components/TransactionEditor/form_template.html": "498a556b06f3360dd3c853c2ba17da8b83a20733c1fce11ccda4726ab600b63f",
+          "client_code/Components/AllocationView/__init__.py": "5f1080d4962cf9d7a46cdcfff8500315a85ee65c537997922b3f38773b2e6746",
+          "client_code/Components/AllocationView/form_template.html": "c053f52cb1358ab4687c3ee8c6359d91824d60c8965c305c419810af7b2ce9df",
+          "client_code/Components/PerformanceView/__init__.py": "f7d79165292a855ef39ab47056fcf71ce819e56bbb0b74eeccd3644d48e94efa",
+          "client_code/Components/PerformanceView/form_template.html": "eb0c808c20b09824b0140011443e121feda14bb3f28b91748c4392e64a0b3356",
+          "client_code/Components/PortfolioHoldings/__init__.py": "826fef1d313d004a902561581f757dc9b4ca68b1ef8a66fd29fd12d2df722eb4",
+          "client_code/Components/PortfolioHoldings/form_template.html": "4f00667b64bc7bad4bd43afefda4979b30631f0c06d25a4a47622460a943b917",
+          "client_code/Components/PortfolioHoldingTableRow/__init__.py": "0c492223c311ca4e4a39636124901e6d0c90a443fa5e828fd81348589684340b",
+          "client_code/Components/PortfolioHoldingTableRow/form_template.html": "489034879761649477ecc2e0aff7de2f34b4caf77257e101409e385e09b99034"
+        },
+        "revision": "8889f6b98caebb6329f3ec89a79ff70a1e0001c1",
+        "marks": {
+          "router_started": 8735.1,
+          "values_load_start": 10099.8,
+          "portfolio_import_start": 10486,
+          "portfolio_import_end": 13335.3,
+          "portfolio_build_start": 14522.6,
+          "portfolio_template_ready": 14563,
+          "portfolio_shell_ready": 15083,
+          "values_load_end": 15190.4,
+          "portfolio_attached": 15607.2,
+          "portfolio_frame": 15905.6,
+          "values_ready": 19008.2,
+          "values_frame": 19613
+        },
+        "paints": {
+          "first-paint": 1244,
+          "first-contentful-paint": 1244
+        },
+        "visible_frames": {
+          "early_screen": 1324.5,
+          "opening_screen": 9057.9,
+          "portfolio_header": 15907.6
+        },
+        "document": {
+          "response_end_ms": 2051.2999992370605,
+          "transfer_bytes": 1872884,
+          "service_worker_controlled": true
+        },
+        "summary": "$8,032.00",
+        "holdings": 8,
+        "rendered_source": {
+          "layout": "lean-startup-v3",
+          "holdings": "compact-labels-v2",
+          "builtInInputs": 2,
+          "sharedAnimationClock": true
+        }
+      },
+      {
+        "label": "final_recheck",
+        "cache": "warm",
+        "sample": 3,
+        "scenario": "saved",
+        "profile": "mobile_throttled",
+        "source_sha256": {
+          "client_code/Router/__init__.py": "3ef26df27bdd7b33a667db1f902205db6fc62fe1d4e485a51e62ae5e27703c87",
+          "client_code/Router/form_template.html": "bba289c4f9bf9ad85342a5edb86beef4f8443a73e8adb5e5807605bf57db1183",
+          "client_code/Form1/__init__.py": "35ebbb2d02ae5dc16121cebac4495923b2331ba2b5d6d2bf90089e52e82542a7",
+          "client_code/portfolio_charts.py": "dda2e182d4ff46275dca4c562e56a4250e825b3c364880c0db3485bb8eb59748",
+          "server_code/portfolios.py": "20363c9e0c028ae8bb2c1210ed9a43a5aa46a30739ca1d2bf280441dcfa8552f",
+          "anvil.yaml": "8b586f924fa288fa6a4564eea701e9892019edb4425d56903ecc09db4042223d",
+          "client_code/Form1/form_template.html": "54fdd751ed8fc32755a31fd5b64fc6792ed6b47f68d7a75a1a8c2d9940452786",
+          "theme/assets/theme.css": "151cc43e1ea0d8aa41bbb88ea5c754d25f0c9048fa0d5f0f1497970b67646cc8",
+          "client_code/portfolio_sections.py": "6598b9771401185ce7faf79ceff1621b6c1aa92603d7889ac07da17282c0ba75",
+          "client_code/portfolio_actions.py": "820ea94a84cb13b0e83b205146c9e77dd69b28e3fd74921dffa99144d614d90e",
+          "client_code/workspace_cache.py": "18403d5cd7a5572d910aafb385cc42762cd203ca1b7010e979b96d08c9244672",
+          "client_code/Components/TransactionEditor/__init__.py": "82ee29f78b46cc906ab446e506084c4726eee199d8f9dcbff9287498a92a0853",
+          "client_code/Components/TransactionEditor/form_template.html": "498a556b06f3360dd3c853c2ba17da8b83a20733c1fce11ccda4726ab600b63f",
+          "client_code/Components/AllocationView/__init__.py": "5f1080d4962cf9d7a46cdcfff8500315a85ee65c537997922b3f38773b2e6746",
+          "client_code/Components/AllocationView/form_template.html": "c053f52cb1358ab4687c3ee8c6359d91824d60c8965c305c419810af7b2ce9df",
+          "client_code/Components/PerformanceView/__init__.py": "f7d79165292a855ef39ab47056fcf71ce819e56bbb0b74eeccd3644d48e94efa",
+          "client_code/Components/PerformanceView/form_template.html": "eb0c808c20b09824b0140011443e121feda14bb3f28b91748c4392e64a0b3356",
+          "client_code/Components/PortfolioHoldings/__init__.py": "826fef1d313d004a902561581f757dc9b4ca68b1ef8a66fd29fd12d2df722eb4",
+          "client_code/Components/PortfolioHoldings/form_template.html": "4f00667b64bc7bad4bd43afefda4979b30631f0c06d25a4a47622460a943b917",
+          "client_code/Components/PortfolioHoldingTableRow/__init__.py": "0c492223c311ca4e4a39636124901e6d0c90a443fa5e828fd81348589684340b",
+          "client_code/Components/PortfolioHoldingTableRow/form_template.html": "489034879761649477ecc2e0aff7de2f34b4caf77257e101409e385e09b99034"
+        },
+        "revision": "8889f6b98caebb6329f3ec89a79ff70a1e0001c1",
+        "marks": {
+          "router_started": 9031.2,
+          "values_load_start": 10031.4,
+          "portfolio_import_start": 10395.2,
+          "portfolio_import_end": 13554.7,
+          "portfolio_build_start": 14724.2,
+          "portfolio_template_ready": 14787.7,
+          "portfolio_shell_ready": 15213.5,
+          "values_load_end": 15243.5,
+          "portfolio_attached": 15623.5,
+          "portfolio_frame": 15990.5,
+          "values_ready": 19014.4,
+          "values_frame": 19642.9
+        },
+        "paints": {
+          "first-paint": 1692,
+          "first-contentful-paint": 1692
+        },
+        "visible_frames": {
+          "early_screen": 1729.4,
+          "opening_screen": 9296.9,
+          "portfolio_header": 15991.7
+        },
+        "document": {
+          "response_end_ms": 2481.7000007629395,
+          "transfer_bytes": 1872884,
+          "service_worker_controlled": true
+        },
+        "summary": "$8,032.00",
+        "holdings": 8,
+        "rendered_source": {
+          "layout": "lean-startup-v3",
+          "holdings": "compact-labels-v2",
+          "builtInInputs": 2,
+          "sharedAnimationClock": true
+        }
+      }
+    ],
+    "fixture": {
+      "securities": 8,
+      "sessions": 11,
+      "benchmarks": [
+        "sp500_total",
+        "sp500_price"
+      ],
+      "market_value": 8032
+    },
+    "browser": "159.0.8154.6",
+    "metrics": {
+      "cold": {
+        "samples": 3,
+        "app_screen": {
+          "median_ms": 16084,
+          "range_ms": [
+            15905.6,
+            16586
+          ]
+        },
+        "portfolio_values": {
+          "median_ms": 19613,
+          "range_ms": [
+            19260.6,
+            19986.6
+          ]
+        },
+        "first_contentful_paint": {
+          "median_ms": 1384,
+          "range_ms": [
+            1244,
+            1684
+          ]
+        },
+        "before_router": {
+          "median_ms": 9052.8,
+          "range_ms": [
+            8735.1,
+            9927.8
+          ]
+        },
+        "portfolio_import": {
+          "median_ms": 2849.3,
+          "range_ms": [
+            2786.6,
+            3179.7
+          ]
+        },
+        "screen_to_values": {
+          "median_ms": 3400.6,
+          "range_ms": [
+            3176.6,
+            3707.4
+          ]
+        }
+      },
+      "warm": {
+        "samples": 3,
+        "app_screen": {
+          "median_ms": 15990.5,
+          "range_ms": [
+            15687.1,
+            16386
+          ]
+        },
+        "portfolio_values": {
+          "median_ms": 19642.9,
+          "range_ms": [
+            19489.3,
+            19805.6
+          ]
+        },
+        "first_contentful_paint": {
+          "median_ms": 1368,
+          "range_ms": [
+            1284,
+            1692
+          ]
+        },
+        "before_router": {
+          "median_ms": 9011.4,
+          "range_ms": [
+            8443.8,
+            9031.2
+          ]
+        },
+        "portfolio_import": {
+          "median_ms": 3159.5,
+          "range_ms": [
+            3042.3,
+            3305.7
+          ]
+        },
+        "screen_to_values": {
+          "median_ms": 3652.4,
+          "range_ms": [
+            3419.6,
+            3802.2
+          ]
+        }
+      }
+    },
+    "status": "six_timing_runs_completed",
+    "comparison_note": "This retest ran after an environment restart, in a new Chromium process and with a new synthetic account. It measures the final runtime including the connection retry, but is not a controlled comparison with the earlier before/after session.",
+    "runtime_hashes_match_final_source": true
+  },
+  "aborted_remeasurement": {
+    "status": "incomplete_do_not_use_as_speedup_comparison",
+    "completed_runs": [
+      {
+        "label": "before",
+        "cache": "cold",
+        "sample": 1,
+        "scenario": "saved",
+        "profile": "mobile_throttled",
+        "source_sha256": {
+          "client_code/Router/__init__.py": "3ef26df27bdd7b33a667db1f902205db6fc62fe1d4e485a51e62ae5e27703c87",
+          "client_code/Router/form_template.html": "bba289c4f9bf9ad85342a5edb86beef4f8443a73e8adb5e5807605bf57db1183",
+          "client_code/Form1/__init__.py": "5c03fc13faf3ad85b1a6ae9f1351d00f06c3bd4d94dc5da9c4d3a608591c4403",
+          "client_code/portfolio_charts.py": "dda2e182d4ff46275dca4c562e56a4250e825b3c364880c0db3485bb8eb59748",
+          "server_code/portfolios.py": "20363c9e0c028ae8bb2c1210ed9a43a5aa46a30739ca1d2bf280441dcfa8552f",
+          "anvil.yaml": "8b586f924fa288fa6a4564eea701e9892019edb4425d56903ecc09db4042223d",
+          "client_code/Form1/form_template.html": "46ede722e4858ed296d1fd104844234867ce02db783c18d424a7ded172ffa34a",
+          "theme/assets/theme.css": "151cc43e1ea0d8aa41bbb88ea5c754d25f0c9048fa0d5f0f1497970b67646cc8",
+          "client_code/portfolio_sections.py": "6598b9771401185ce7faf79ceff1621b6c1aa92603d7889ac07da17282c0ba75",
+          "client_code/portfolio_actions.py": "475adec10b043fcf0532189e7e8db3150cfb8bf3a229907e626fd16f474d04d1",
+          "client_code/workspace_cache.py": "74a3b343df4ab1ffdd56d166b7654cc1c0f389cf394f1c1c0b399785ab453609",
+          "client_code/Components/TransactionEditor/__init__.py": "82ee29f78b46cc906ab446e506084c4726eee199d8f9dcbff9287498a92a0853",
+          "client_code/Components/TransactionEditor/form_template.html": "498a556b06f3360dd3c853c2ba17da8b83a20733c1fce11ccda4726ab600b63f",
+          "client_code/Components/AllocationView/__init__.py": "5f1080d4962cf9d7a46cdcfff8500315a85ee65c537997922b3f38773b2e6746",
+          "client_code/Components/AllocationView/form_template.html": "c053f52cb1358ab4687c3ee8c6359d91824d60c8965c305c419810af7b2ce9df",
+          "client_code/Components/PerformanceView/__init__.py": "f7d79165292a855ef39ab47056fcf71ce819e56bbb0b74eeccd3644d48e94efa",
+          "client_code/Components/PerformanceView/form_template.html": "eb0c808c20b09824b0140011443e121feda14bb3f28b91748c4392e64a0b3356",
+          "client_code/Components/PortfolioHoldings/__init__.py": "826fef1d313d004a902561581f757dc9b4ca68b1ef8a66fd29fd12d2df722eb4",
+          "client_code/Components/PortfolioHoldings/form_template.html": "4f00667b64bc7bad4bd43afefda4979b30631f0c06d25a4a47622460a943b917",
+          "client_code/Components/PortfolioHoldingTableRow/__init__.py": "0c492223c311ca4e4a39636124901e6d0c90a443fa5e828fd81348589684340b",
+          "client_code/Components/PortfolioHoldingTableRow/form_template.html": "489034879761649477ecc2e0aff7de2f34b4caf77257e101409e385e09b99034"
+        },
+        "revision": "f6b011c1ccca9ff3da7c248abf554f80de68f191",
+        "marks": {
+          "router_started": 17024.8,
+          "values_load_start": 18172.4,
+          "portfolio_import_start": 18477.4,
+          "portfolio_import_end": 21577.5,
+          "portfolio_build_start": 22644.3,
+          "portfolio_template_ready": 22706.6,
+          "portfolio_shell_ready": 23684.5,
+          "values_load_end": 23729.2,
+          "portfolio_attached": 24108.8,
+          "portfolio_frame": 24466.1,
+          "values_ready": 28715.3,
+          "values_frame": 29070.7
+        },
+        "paints": {
+          "first-paint": 8420,
+          "first-contentful-paint": 8420
+        },
+        "visible_frames": {
+          "early_screen": 8496.6,
+          "opening_screen": 17313.8,
+          "portfolio_header": 24466.6
+        },
+        "document": {
+          "response_end_ms": 1486.8999996185303,
+          "transfer_bytes": 1869687,
+          "service_worker_controlled": true
+        },
+        "summary": "$8,032.00",
+        "holdings": 8,
+        "rendered_source": {
+          "layout": "batched-readout-v2",
+          "holdings": "compact-labels-v2",
+          "builtInInputs": 2,
+          "sharedAnimationClock": true
+        }
+      }
+    ],
+    "failed_run": {
+      "label": "before",
+      "cache": "warm",
+      "sample": 1,
+      "error": "anvil.server.RuntimeUnavailableError: Downlink disconnected",
+      "portfolio_frame_ms": 16141,
+      "portfolio_values_ms": null,
+      "observed": "Full app shell visible, no values_load_end or values_frame mark within 60 seconds, zero holdings, placeholder values."
+    },
+    "note": "The unmodified baseline lost its initial server request. The final source was restored immediately. No failed run is included in a successful-load median."
+  },
+  "final_recorded_at_utc": "2026-12-11T17:39:30.878202+00:00",
+  "changes": [
+    {
+      "file": "client_code/Form1/__init__.py",
+      "ide": "forms/Form1#code:293",
+      "description": "Keep startup guards local while moving 15 non-startup method bodies to the existing lazy action module; defer market polling while values render; keep as-of date as internal state.",
+      "before_bytes": 94997,
+      "after_bytes": 81918,
+      "reduction_percent": 13.8
+    },
+    {
+      "file": "client_code/Form1/form_template.html",
+      "ide": "forms/Form1#html:155:0",
+      "description": "Remove the always-hidden date-picker component; preserve visible layout."
+    },
+    {
+      "file": "client_code/portfolio_actions.py",
+      "ide": "modules/portfolio_actions#code:686",
+      "description": "Load deferred action and chart-update bodies when used; preserve saved as-of dates and extend them for newer trades."
+    },
+    {
+      "file": "client_code/workspace_cache.py",
+      "ide": "modules/workspace_cache#code:32",
+      "description": "Retry the initial workspace read once after 500 ms for RuntimeUnavailableError or AppOfflineError. Recheck account/cancellation, build the Form once, and propagate repeated or unexpected failures."
+    }
+  ],
+  "files_changed": [
+    "client_code/Form1/__init__.py",
+    "client_code/Form1/form_template.html",
+    "client_code/portfolio_actions.py",
+    "client_code/workspace_cache.py",
+    "tests/lean_startup_measurements.json",
+    "tests/measure_mobile_startup.cjs",
+    "tests/mobile_startup_fixture.py",
+    "tests/test_navigation_cache.py",
+    "tests/test_portfolio_workspace.py",
+    "tests/test_startup_preparation.py",
+    "tests/test_startup_values.py"
+  ],
+  "tests": {
+    "command": "python -m unittest discover -s tests -p 'test_*.py' -q",
+    "passed": 340,
+    "duration_seconds": 75.516,
+    "targeted_tests_passed": 82,
+    "new_coverage": [
+      "saved as-of date and newer trades",
+      "market polling during saved-value rendering",
+      "both expected transient connection errors",
+      "only one retry and one Form construction",
+      "repeated and unexpected failures propagate and release waiting controls",
+      "cancellation and account change before a retry",
+      "recovered values followed by deferred history"
+    ],
+    "server_runtime_changes": false,
+    "static_validation": {
+      "command": "anvil --json validate .",
+      "valid_files": 196,
+      "passed": true
+    },
+    "benchmark_javascript_syntax": {
+      "command": "node --check tests/measure_mobile_startup.cjs",
+      "passed": true
+    },
+    "whitespace_check": {
+      "command": "git diff --check e972bd4",
+      "passed": true
+    }
+  },
+  "final_browser_verification": {
+    "saved_portfolio_startup": "Passed on all six final mobile-throttled navigations, including all eight holdings and the saved total.",
+    "earlier_interaction_verification": "The top-level verification object records passing chart, sorting, history, editor, invalid input and tab-retention checks on the same Form1/actions source, before the later workspace retry was added.",
+    "final_interaction_recheck": "Blocked: requesting a fresh temporary app URL returned HTTP 500, including a bounded retry.",
+    "authenticated_empty_account_recheck": "Not completed: the temporary environment URL service remained unavailable. Empty-account and retry behavior are covered by unit tests.",
+    "fixture_cleanup": "The completed benchmark process removed its synthetic account and saved data. The final verification attempt failed before creating any fixture."
+  }
 }

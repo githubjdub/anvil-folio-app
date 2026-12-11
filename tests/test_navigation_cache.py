@@ -9,6 +9,14 @@ import unittest
 CLIENT = Path(__file__).resolve().parents[1] / 'client_code'
 
 
+class RuntimeUnavailableError(RuntimeError):
+    pass
+
+
+class AppOfflineError(RuntimeError):
+    pass
+
+
 def source_namespace(path, namespace):
     tree = ast.parse(path.read_text())
     tree.body = [node for node in tree.body if not isinstance(node, (ast.Import, ast.ImportFrom))]
@@ -469,6 +477,8 @@ class WorkspaceCacheTests(unittest.TestCase):
             'startup_performance': SimpleNamespace(mark=lambda name: None),
             'anvil': SimpleNamespace(users=SimpleNamespace(get_user=lambda: self.user),
                                      server=SimpleNamespace(call=call, call_s=call,
+                                                            RuntimeUnavailableError=RuntimeUnavailableError,
+                                                            AppOfflineError=AppOfflineError,
                                                             no_loading_indicator=nullcontext()),
                                      js=SimpleNamespace(report_exceptions=lambda fn: fn,
                                         window=SimpleNamespace(setTimeout=lambda fn, ms: self.pending.append(fn)))),
@@ -544,6 +554,79 @@ class WorkspaceCacheTests(unittest.TestCase):
         while self.pending:
             self.pending.pop(0)()
         self.assertEqual(settled, [False])
+        self.assertEqual(self.calls, 1)
+
+    def test_transient_disconnect_retries_without_rebuilding_or_settling_early(self):
+        for error_type in (RuntimeUnavailableError, AppOfflineError):
+            with self.subTest(error_type=error_type):
+                self.setUp()
+                request = self.cache['StartupRequest']('a', 'p1')
+                built, settled = [], []
+                request.start(lambda: built.append(True))
+                request.when_ready(lambda: settled.append(request.result))
+                def fail():
+                    raise error_type('Temporary disconnect')
+                self.hook = fail
+                self.pending.pop(0)()
+                self.assertFalse(request.done)
+                self.assertFalse(request.succeeded)
+                self.assertEqual(settled, [])
+                while self.pending:
+                    self.pending.pop(0)()
+                self.assertEqual(built, [True])
+                self.assertEqual(settled, [request.result])
+                self.assertEqual(request.result['portfolio'], 'p1')
+                self.assertTrue(request.succeeded)
+                self.assertEqual(self.calls, 2)
+
+    def test_repeated_disconnect_propagates_after_one_retry_and_releases_waiter(self):
+        request = self.cache['StartupRequest']('a', 'p1')
+        settled = []
+        request.start(lambda: None)
+        request.when_ready(lambda: settled.append(request.succeeded))
+        def fail():
+            self.hook = fail
+            raise RuntimeUnavailableError('Still disconnected')
+        self.hook = fail
+        self.pending.pop(0)()
+        self.pending.pop(0)()  # Construct the Form while retry is queued.
+        with self.assertRaisesRegex(RuntimeUnavailableError, 'Still disconnected'):
+            self.pending.pop(0)()
+        self.assertTrue(request.done)
+        while self.pending:
+            self.pending.pop(0)()
+        self.assertEqual(settled, [False])
+        self.assertEqual(self.calls, 2)
+
+    def test_cancelled_retry_does_not_request_or_deliver_portfolio_values(self):
+        request = self.cache['StartupRequest']('a', 'p1')
+        request.start(lambda: None)
+        def fail():
+            raise RuntimeUnavailableError('Temporary disconnect')
+        self.hook = fail
+        self.pending.pop(0)()
+        request.cancel()
+        while self.pending:
+            self.pending.pop(0)()
+        self.assertTrue(request.done)
+        self.assertFalse(request.succeeded)
+        self.assertIsNone(request.result)
+        self.assertEqual(self.calls, 1)
+
+    def test_account_change_during_retry_does_not_request_other_accounts_values(self):
+        request = self.cache['StartupRequest']('a', 'p1')
+        request.start(lambda: None)
+        def fail():
+            raise RuntimeUnavailableError('Temporary disconnect')
+        self.hook = fail
+        self.pending.pop(0)()
+        self.user = User('b')
+        while self.pending:
+            self.pending.pop(0)()
+        self.assertTrue(request.done)
+        self.assertFalse(request.succeeded)
+        self.assertIsNone(request.result)
+        self.assertEqual(self.calls, 1)
 
     def test_expired_workspace_returns_immediately_and_refreshes_once(self):
         first = self.cache['account_workspace']()
