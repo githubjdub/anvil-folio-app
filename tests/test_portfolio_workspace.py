@@ -260,7 +260,7 @@ class WorkspaceHarness:
         form._selected_symbols = {'TEST'}
         form._dirty_readout_pages.clear()
         form.portfolio_name_box.text = 'Long term' if saved else ''
-        form.as_of_date_picker.date = date(2026, 11, 6)
+        form._as_of_date = date(2026, 11, 6)
         form.transactions = [{'ticker': 'TEST', 'trade_date': date(2026, 1, 2),
                               'action': 'Buy', 'shares': 5.0, 'trade_price': 185.0}]
         form._analyzed_transactions = list(form.transactions)
@@ -402,6 +402,17 @@ class PortfolioTabsTests(unittest.TestCase):
 
 
 class AutosaveTests(unittest.TestCase):
+    def test_autosave_preserves_saved_date_and_includes_newer_trades(self):
+        saved_date = date(2026, 6, 30)
+        for trade_date in (date(2026, 1, 2), date(2026, 7, 2)):
+            with self.subTest(trade_date=trade_date):
+                h = WorkspaceHarness()
+                h.form._as_of_date = saved_date
+                h.form.transactions[0]['trade_date'] = trade_date
+                h.form._autosave()
+                self.assertEqual(h.calls[0][0], 'save_portfolio')
+                self.assertEqual(h.calls[0][1][3], max(saved_date, trade_date))
+
     def test_account_mismatch_before_autosave_makes_no_server_call(self):
         for saved in (True, False):
             h = WorkspaceHarness(saved=saved)
@@ -517,7 +528,7 @@ class RefreshTests(unittest.TestCase):
         self.assertEqual(h.calls[0][1], ('p1', 'Long term', [dict(
             ticker='TEST', trade_date='2026-01-02', action='Buy', shares=5.0, trade_price=185.0)], 4.5))
         self.assertIs(h.form._analysis_source, h.result)
-        self.assertEqual(h.form.as_of_date_picker.date, date.today())
+        self.assertEqual(h.form._as_of_date, date.today())
         self.assertFalse(h.form._portfolio_dirty)
         self.assertEqual(h.invalidations, 1)
         self.assertFalse(h.form._busy)

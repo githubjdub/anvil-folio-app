@@ -296,7 +296,7 @@ class StartupPreparationTests(unittest.TestCase):
             form.autosave_timer = SimpleNamespace(interval=0)
             form.portfolio_name_box = SimpleNamespace(text='Portfolio')
             form.risk_free_box = SimpleNamespace(text='0')
-            form.as_of_date_picker = SimpleNamespace(date=None)
+            form._as_of_date = None
             form._read_transactions = lambda: [dict(ticker='TEST', trade_date=date(2026, 1, 2),
                 action='Buy', shares=1, trade_price=100)]
             form._parse_number = lambda *args: 0

@@ -73,6 +73,18 @@ class StartupValuesTests(unittest.TestCase):
         self.assertIs(h.form._profile_summary, completed)
         self.assertIs(rendered[-1], completed)
 
+    def test_market_poll_does_not_interrupt_saved_holdings_rendering(self):
+        h = self.ready()
+        calls = []
+        h.namespace['anvil'].server.call_s = lambda name: calls.append(name)
+        def render_holdings():
+            self.assertIsNotNone(h.form._startup_overview)
+            h.form.market_status_timer_tick()
+            self.assertEqual(calls, [])
+        h.form._render_overview = render_holdings
+        self.show_values(h)
+        self.assertFalse(h.form._defer_control_updates)
+
     def test_pending_profile_completion_survives_history_failure(self):
         h = self.ready()
         h.profile_summary = {'investor_pending': True, 'investor': None}

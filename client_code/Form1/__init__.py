@@ -1,5 +1,4 @@
 from datetime import date, timedelta
-import math
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -295,37 +294,8 @@ class Form1(Form1Template):
     form = getattr(self, name)
     if form is not None:
       return form
-    form = _create_tool(name)
-    setattr(self, name, form)
-    events = {
-      "income_form": {"x-income-busy": self.income_busy_change},
-      "tax_estimator_form": {"x-tax-estimator-busy": self.tax_estimator_busy_change},
-      "retirement_form": {"x-retirement-busy": self.retirement_busy_change,
-                          "x-use-portfolio-balance": self.retirement_use_portfolio},
-      "notifications_form": {"x-notifications-busy": self.notifications_busy_change,
-                             "x-notifications-unread": self.notifications_unread_change},
-      "creator_workspace": {"x-import-creator-portfolio": self.import_creator_portfolio,
-                            "x-membership-changed": self.creator_membership_changed},
-      "share_composer": {"x-close-sharing": self.close_sharing},
-    }
-    for event, handler in events.get(name, {}).items():
-      form.set_event_handler(event, handler)
-    if name == "notifications_form":
-      getattr(form, "set_account_context")(self.account_id)
-      getattr(form, "set_active")(self._readout_page == "notifications")
-    elif name == "creator_workspace":
-      getattr(form, "configure_access")(self._creator_enabled, self._creator_email)
-    elif name == "hedge_fund_comparison":
-      getattr(form, "set_creator_access")(self._creator_enabled)
-    elif name == "share_composer":
-      getattr(form, "set_account_context")()
-      form.visible = False
-    self._update_retirement_context()
-    self._update_tax_estimator_context()
-    if name != "share_composer":
-      form.raise_event("x-set-editable", editable=not self._busy)
-    getattr(self, name + "_host").add_component(form)
-    return form
+    from .. import portfolio_actions
+    return portfolio_actions._ensure_tool(self, name, _create_tool)
 
   def _reset_tools(self):
     for form in (self.tax_estimator_form, self.income_form, self.retirement_form):
@@ -473,7 +443,7 @@ class Form1(Form1Template):
 
   @handle("market_status_timer", "tick")
   def market_status_timer_tick(self, **event_args):
-    if (self._market_status_loading
+    if (self._market_status_loading or self._defer_control_updates
         or (self._startup_loading and self._startup_overview is None)):
       return
     self._market_status_loading = True
@@ -666,30 +636,8 @@ class Form1(Form1Template):
   def apply_appearance(self):
     if self._appearance_mode == chart_theme.MODE:
       return
-    self._appearance_mode = chart_theme.MODE
-    self.portfolio_holdings_form.apply_appearance()
-    self._render_portfolio_summary()
-    self._dirty_readout_pages.update(("overview", "allocation", "performance"))
-    self._render_active_readout()
-    if self._readout_page == "overview" and self._history is not None:
-      self.portfolio_holdings_form.redraw()
-    if self._readout_page == "tax_estimator":
-      if self.tax_estimator_form is not None:
-        self.tax_estimator_form.apply_appearance()
-    elif self._readout_page == "performance" and HEDGE_FUND_COMPARISONS_ENABLED:
-      if self.hedge_fund_comparison is not None:
-        self.hedge_fund_comparison.apply_appearance()
-    elif self._readout_page in ("dividends", "passive", "tax"):
-      if self.income_form is not None:
-        self.income_form.apply_appearance()
-    elif self._readout_page == "retirement":
-      if self.retirement_form is not None:
-        self.retirement_form.apply_appearance()
-    if self._creator_open:
-      if self.creator_workspace is not None:
-        self.creator_workspace.apply_appearance()
-    if self.share_composer is not None and self.share_composer.visible:
-      self.share_composer.apply_appearance()
+    from .. import portfolio_actions
+    return portfolio_actions.apply_appearance(self, HEDGE_FUND_COMPARISONS_ENABLED)
 
   def _select_readout_page(self, page):
     if (self._busy or page == self._readout_page or
@@ -729,21 +677,8 @@ class Form1(Form1Template):
       self.creator_reference_box.select()
 
   def import_creator_portfolio(self, portfolio_id, **event_args):
-    if self._busy or not self._creator_enabled or not self._confirm_discard():
-      return
-    self._set_busy(True)
-    try:
-      result = anvil.server.call("import_creator_portfolio", portfolio_id)
-      if not result["ok"]:
-        self._ensure_tool("creator_workspace").show_status(result["message"], is_error=True)
-        return
-      portfolio = result["portfolio"]
-      self._apply_portfolio(portfolio)
-      self._set_creator_open(False)
-      self._refresh_portfolios()
-      self._set_portfolio_status('Imported "%s" as a saved copy in your account. Sync to analyze it.' % portfolio["name"])
-    finally:
-      self._set_busy(False)
+    from .. import portfolio_actions
+    return portfolio_actions.import_creator_portfolio(self, portfolio_id, **event_args)
 
   def _set_transactions_collapsed(self, collapsed):
     if not collapsed:
@@ -779,17 +714,10 @@ class Form1(Form1Template):
     self._select_readout_page("retirement")
 
   def _update_retirement_context(self):
-    value = None
-    as_of = None
-    source = self._last_synced_analysis
-    if source is not None:
-      value = source["metrics"]["market_value"]
-      as_of = source["metadata"]["end_date"]
-    portfolio_id = self._current_portfolio.get_id() if self._current_portfolio is not None else None
-    key = (portfolio_id, self.account_id, value, as_of)
-    if self.retirement_form is not None and key != self._retirement_context_key:
-      self.retirement_form.set_portfolio_context(value, as_of, portfolio_id=portfolio_id)
-      self._retirement_context_key = key
+    if self.retirement_form is None:
+      return
+    from .. import portfolio_actions
+    return portfolio_actions._update_retirement_context(self)
 
   def retirement_use_portfolio(self, **event_args):
     source = self._last_synced_analysis
@@ -802,31 +730,10 @@ class Form1(Form1Template):
     self._set_busy(busy)
 
   def _update_tax_estimator_context(self):
-    # The planning tools use the latest complete sync, independent of filters
-    # and unsynced transaction drafts. Switching tabs never fetches prices.
-    source = self._last_synced_analysis
-    portfolio_id = self._current_portfolio.get_id() if self._current_portfolio is not None else None
-    key = (portfolio_id, self.account_id)
-    if self.tax_estimator_form is not None and (self._tax_context_source is not source or self._tax_context_key != key):
-      self.tax_estimator_form.set_portfolio_context(
-        self._last_synced_transactions,
-        source["metadata"]["end_date"] if source is not None else None,
-        portfolio_id=portfolio_id, analysis=source,
-      )
-      self._tax_context_source, self._tax_context_key = source, key
-    if self.income_form is None or (self._income_context_history is self._history and self._income_context_key == key):
+    if self.tax_estimator_form is None and self.income_form is None:
       return
-    transactions = []
-    as_of = None
-    if self._history is not None and self._selected_symbols:
-      # Copy only the simulation inputs, never hand the child live editor rows.
-      transactions = [{key: row.get(key) for key in
-                       ("ticker", "trade_date", "action", "shares", "trade_price")}
-                      for row in self._analyzed_transactions
-                      if self._security_key(row) in self._selected_symbols]
-      as_of = self._history["metadata"]["end_date"]
-    self.income_form.set_portfolio_context(transactions, as_of)
-    self._income_context_history, self._income_context_key = self._history, key
+    from .. import portfolio_actions
+    return portfolio_actions._update_tax_estimator_context(self)
 
   @handle("dividends_tab_button", "click")
   def dividends_tab_click(self, **event_args):
@@ -938,36 +845,15 @@ class Form1(Form1Template):
   def _update_image_import_controls(self):
     if "transactions" not in self._sections:
       return
-    count = sum(1 for row in self._image_import_rows if row.get("include", True))
-    self.image_import_count_label.text = "%d of %d rows selected · %d current transactions" % (
-      count, len(self._image_import_rows), len(self.transactions)
-    )
-    replacing = self.image_import_mode_dropdown.selected_value == "replace"
-    self.apply_image_import_button.text = (
-      "Replace with %d selected row%s" if replacing else "Add %d selected row%s"
-    ) % (count, "" if count == 1 else "s")
-    setattr(self.apply_image_import_button, "enabled", not self._busy and count > 0)
-    setattr(self.read_image_button, "enabled", not self._busy and self.holdings_image_loader.file is not None)
-    self.image_import_rows_panel.raise_event_on_children("x-set-editable", editable=not self._busy)
+    from .. import portfolio_actions
+    return portfolio_actions._update_image_import_controls(self)
 
   def _clear_image_import(self):
     self._image_import_rows = []
     if "transactions" not in self._sections:
       return
-    self.image_import_rows_panel.items = []
-    self.image_import_review_region.visible = False
-    self.holdings_image_preview.visible = False
-    self.holdings_image_preview.source = ""
-    self.holdings_image_loader.clear()
-    self.pdf_import_options.visible = False
-    self.pdf_start_page_box.text = "1"
-    self.pdf_end_page_box.text = ""
-    self.pdf_password_box.text = ""
-    self.image_import_warnings_label.text = ""
-    self.image_import_date_picker.date = None
-    self.image_import_mode_dropdown.selected_value = "append"
-    self._set_image_import_status("")
-    self._update_image_import_controls()
+    from .. import portfolio_actions
+    return portfolio_actions._clear_image_import(self)
 
   def toggle_image_import_button_click(self, **event_args):
     if not self._busy:
@@ -1018,23 +904,14 @@ class Form1(Form1Template):
   def _transaction_year_forms(self):
     if self._transaction_rows_dirty:
       return []
-    groups = self.transaction_years_panel.get_components()
-    if not groups:
-      return []
-    from ..Components.TransactionYearGroup import TransactionYearGroup
-    return [group for group in groups if isinstance(group, TransactionYearGroup)]
+    from .. import portfolio_actions
+    return portfolio_actions._transaction_year_forms(self)
 
   def _transaction_row_forms(self):
     if self._transaction_rows_dirty:
       return []
-    components = self.holdings_panel.get_components()
-    rows = []
-    if components:
-      from ..HoldingRow import HoldingRow
-      rows = [form for form in components if isinstance(form, HoldingRow)]
-    for group in self._transaction_year_forms():
-      rows.extend(group.transaction_rows())
-    return rows
+    from .. import portfolio_actions
+    return portfolio_actions._transaction_row_forms(self)
 
   def _commit_transaction_inputs(self):
     for row in self._transaction_row_forms():
@@ -1085,7 +962,7 @@ class Form1(Form1Template):
     for name in (
       'account_button', 'profile_button', 'new_portfolio_button', 'refresh_membership_button',
       'plans_button', 'subscription_button', 'portfolio_name_box', 'add_button', 'sample_button',
-      'analyze_button', 'as_of_date_picker', 'risk_free_box', 'manager_weighted_button',
+      'analyze_button', 'risk_free_box', 'manager_weighted_button',
       'equal_weighted_button', 'timeframe_dropdown', 'benchmark_dropdown',
       'benchmark_return_dropdown', 'select_all_securities_button', 'allocation_view_dropdown',
       'allocation_quarter_dropdown', 'comparison_start_picker', 'comparison_end_picker',
@@ -1487,11 +1364,9 @@ class Form1(Form1Template):
       self._mark_portfolio_dirty()
       self._update_welcome()
 
-  @handle("as_of_date_picker", "change")
   @handle("risk_free_box", "change")
   def portfolio_inputs_change(self, **event_args):
-    # Binding/rebuilding editors is not a user edit. In particular, a date
-    # change emitted while syncing must not discard the result being rendered.
+    # Binding/rebuilding editors while syncing must not discard the result.
     if self._initializing or self._busy:
       return
     self._mark_portfolio_dirty()
@@ -1541,7 +1416,7 @@ class Form1(Form1Template):
     self._set_last_refreshed(portfolio["analysis_updated_at"])
     self.portfolio_name_box.text = portfolio["name"]
     # Keep saved inputs unchanged so a simple reopen retains its cache identity.
-    self.as_of_date_picker.date = portfolio["as_of_date"]
+    self._as_of_date = portfolio["as_of_date"]
     self.risk_free_box.text = str(portfolio["risk_free_rate"])
     self.transactions = [self._new_transaction(
       transaction["ticker"],
@@ -1566,7 +1441,7 @@ class Form1(Form1Template):
       self._set_transactions_collapsed(True)
       self._set_status("Saved values through %s · Loading chart history…" % overview["metadata"]["end_date"])
     elif analysis is not None:
-      self.as_of_date_picker.date = portfolio["as_of_date"]
+      self._as_of_date = portfolio["as_of_date"]
       self._apply_analysis(analysis, self._read_transactions(), holdings_snapshot=holdings_snapshot)
       self._set_transactions_collapsed(True)
       self._set_status("Saved analysis restored through %s. Sync history to refresh prices." % analysis["metadata"]["end_date"])
@@ -1575,7 +1450,8 @@ class Form1(Form1Template):
     self._update_controls()
 
   def _set_dates(self):
-    self.as_of_date_picker.date = date.today()
+    # The refresh date is internal state; there is no editable date control.
+    self._as_of_date = date.today()
 
   def _new_transaction(self, ticker="", trade_date=None, action="Buy", shares="", trade_price=None):
     return {
@@ -1592,17 +1468,8 @@ class Form1(Form1Template):
     }
 
   def _load_sample_transactions(self):
-    self._collapsed_transaction_years.clear()
-    self._collapsed_transaction_dates.clear()
-    self._date_groups_on = None
-    self._clear_image_import()
-    today = date.today()
-    self.transactions = [
-      self._new_transaction("AAPL", today - timedelta(days=365), "Buy", "20"),
-      self._new_transaction("MSFT", today - timedelta(days=210), "Buy", "10"),
-    ]
-    self._refresh_transactions()
-    self._set_status("Sample transactions loaded — sync to fetch daily market history.")
+    from .. import portfolio_actions
+    return portfolio_actions._load_sample_transactions(self)
 
   def _show_results(self, visible, preserve_holdings=False):
     if not visible:
@@ -1644,46 +1511,8 @@ class Form1(Form1Template):
     self._apply_readout_page()
 
   def _sharing_context(self):
-    self._ensure_section("performance")
-    if self._history is None or not self._selected_symbols:
-      raise ValueError("Refresh your portfolio and select at least one security before sharing performance.")
-    # Read cached comparison values directly; sharing never renders hidden plots.
-    window = self._comparison_window()
-    points = window["points"]
-    if len(points) < 2:
-      raise ValueError("Choose a period with at least two overlapping trading valuations.")
-    dates = [points[0]["date"], points[-1]["date"]]
-    transactions = [{
-      "ticker": row["ticker"], "trade_date": row["trade_date"],
-      "action": row["action"], "shares": row["shares"],
-      "trade_price": row.get("trade_price"),
-    } for row in self._analyzed_transactions]
-    benchmark = self.benchmark_dropdown.selected_value
-    portfolio_return = points[-1]["portfolio_index"] / points[0]["portfolio_index"] - 1
-    benchmark_values = window["benchmark_by_date"]
-    benchmark_return = benchmark_values[dates[-1]] / benchmark_values[dates[0]] - 1
-    benchmark_label = next(label for label, key in BENCHMARK_CHOICES if key == benchmark)
-    summary_lines = [
-      "My portfolio performance",
-      "%s – %s" % (dates[0], dates[-1]),
-      "Portfolio (Manager-Weighted): %s" % self._format_percent(portfolio_return),
-      "%s: %s" % (benchmark_label, self._format_percent(benchmark_return)),
-      "Versus benchmark: %+.2f percentage points" % ((portfolio_return - benchmark_return) * 100),
-      "Benchmark uses %s returns." % ("total" if self.benchmark_return_dropdown.selected_value == "total" else "price"),
-      "Based on user-entered trades; portfolio dividends held as cash.",
-    ]
-    if not self._history["series"][-1].get("session_complete", True) and str(dates[-1]) == self._history["series"][-1]["date"]:
-      summary_lines.append("Provisional regular-session prices as of %s." % self._history["metadata"].get("quoted_at"))
-    summary = "\n".join(summary_lines)
-    return {
-      "transactions": transactions, "as_of_date": self._date_from_iso(self._history["metadata"]["end_date"]),
-      "risk_free_rate": self._history["metadata"]["risk_free_rate"],
-      "portfolio_id": self._current_portfolio.get_id() if self._current_portfolio is not None else None,
-      "selected_symbols": sorted(self._selected_symbols), "benchmark": benchmark,
-      "benchmark_return": self.benchmark_return_dropdown.selected_value,
-      "start_date": str(dates[0]), "end_date": str(dates[-1]),
-      "benchmark_label": benchmark_label, "summary": summary,
-    }
+    from .. import portfolio_actions
+    return portfolio_actions._sharing_context(self, BENCHMARK_CHOICES)
 
   @handle("share_performance_button", "click")
   def share_performance_click(self, **event_args):
@@ -1827,17 +1656,8 @@ class Form1(Form1Template):
   def _update_benchmark_options(self):
     if "performance" not in self._sections or self._analysis_source is None:
       return
-    benchmarks = self._analysis_source["benchmarks"]
-    self.benchmark_dropdown.items = [("S&P 500 index", "sp500")]
-    self.benchmark_dropdown.selected_value = "sp500"
-    # Prefer total return; older saved analyses can still use S&P 500 price
-    # history. Never substitute another index when S&P 500 is unavailable.
-    mode = "total" if benchmarks.get("sp500_total", {}).get("series") else "price" if benchmarks.get("sp500_price", {}).get("series") else "total"
-    label = "Total return · dividends reinvested" if mode == "total" else "Price return · excludes dividends"
-    self.benchmark_return_dropdown.items = [(label, mode)]
-    self.benchmark_return_dropdown.selected_value = mode
-    self.benchmark_dropdown.enabled = False
-    self.benchmark_return_dropdown.enabled = False
+    from .. import portfolio_actions
+    return portfolio_actions._update_benchmark_options(self)
 
   def _performance_source(self, weighting):
     from .. import portfolio_charts
@@ -1910,28 +1730,12 @@ class Form1(Form1Template):
     return portfolio_charts._render_allocation_history(self)
 
   def _set_allocation_hover(self, name, source=None):
-    self.allocation_unhover_timer.interval = 0
-    if name is not None and name not in self._allocation_trace_names:
+    # Clearing the unopened allocation view needs no chart interaction code.
+    if name is None and self._allocation_hover_name is None:
+      self.allocation_unhover_timer.interval = 0
       return
-    if name == self._allocation_hover_name:
-      if name is not None:
-        self._allocation_hover_source = source
-      return
-    self._allocation_hover_name = name
-    self._allocation_hover_source = source if name is not None else None
-    # Older history can contain a sector absent from the selected snapshot.
-    # Leave that table readable instead of dimming every row without a match.
-    row_name = name if name in self._allocation_row_names else None
-    self.sector_panel.raise_event_on_children("x-highlight-allocation", name=row_name)
-    if self._allocation_trace_names and self.allocation_history_plot.visible:
-      self._allocation_hover_styling = True
-      try:
-        self.allocation_history_plot.restyle({
-          "opacity": [1 if name is None or trace == name else 0.16
-                      for trace in self._allocation_trace_names],
-        }, list(range(len(self._allocation_trace_names))))
-      finally:
-        self._allocation_hover_styling = False
+    from .. import portfolio_actions
+    return portfolio_actions._set_allocation_hover(self, name, source)
 
   def allocation_row_hover(self, name, active, **event_args):
     if active and not self._busy:
@@ -2007,22 +1811,8 @@ class Form1(Form1Template):
       self._render_security_rows()
 
   def security_sector_change(self, symbol, sector, **event_args):
-    if self._busy or self._analysis_source is None or self._user is None:
-      return
-    from ..analysis_selection import analyze_selection, update_sector_classification
-    self._set_busy(True)
-    try:
-      result = anvil.server.call("set_security_sector", symbol, sector)
-      if not result["ok"]:
-        self._set_status(result["message"], is_error=True)
-        self._render_security_rows()
-        return
-      update_sector_classification(self._analysis_source, symbol, result["sector"], result["sector_override"])
-      self._history = analyze_selection(self._analysis_source, self._selected_symbols)
-      self._render_readout()
-      self._set_status("%s sector saved as %s. Charts updated." % (symbol, result["sector"]))
-    finally:
-      self._set_busy(False)
+    from .. import portfolio_actions
+    return portfolio_actions.security_sector_change(self, symbol, sector, **event_args)
 
   def _format_average_price(self, price):
     if price is None:
@@ -2108,29 +1898,5 @@ class Form1(Form1Template):
 
 
   def _apply_analysis(self, result, transactions, holdings_snapshot=None):
-    startup_performance.mark("analysis_apply_start")
-    from ..analysis_selection import analyze_selection
-    self._analysis_source = result
-    self._last_synced_analysis = result
-    self._last_synced_transactions = [{key: row.get(key) for key in
-                                      ("ticker", "trade_date", "action", "shares", "trade_price")}
-                                     for row in transactions]
-    self._selected_symbols = set(row["symbol"] for row in result["selection_data"]["securities"])
-    self._history = analyze_selection(result, self._selected_symbols)
-    self._analyzed_transactions = list(transactions)
-    for transaction, synced in zip(transactions, result["rows"]):
-      transaction.update(synced)
-      price = synced["current_price"]
-      transaction["quote_text"] = "No current holding" if price is None else "USD %s" % self._format_currency(price)
-      transaction["dividend_text"] = "Latest session price synced" if result["metadata"].get("provisional_date") else "Daily history synced"
-    self._refresh_transactions()
-    if holdings_snapshot is not None:
-      self.portfolio_holdings_form.set_analysis(result, self._selected_symbols, transactions, snapshot=holdings_snapshot)
-    if "performance" in self._sections:
-      self.comparison_start_picker.date = self._date_from_iso(result["series"][0]["date"])
-      self.comparison_end_picker.date = self._date_from_iso(result["series"][-1]["date"])
-    self._show_results(True)
-    self._update_benchmark_options()
-    self._render_readout()
-    self.prepare_navigation()
-    startup_performance.mark("analysis_apply_end")
+    from .. import portfolio_actions
+    return portfolio_actions._apply_analysis(self, result, transactions, holdings_snapshot)
