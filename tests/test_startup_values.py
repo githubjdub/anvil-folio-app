@@ -7,7 +7,8 @@ from types import SimpleNamespace
 import unittest
 
 from test_portfolio_workspace import APP, Control, Names, Portfolio, User, WorkspaceHarness
-from test_navigation_cache import AppOfflineError, RuntimeUnavailableError, source_namespace
+from test_navigation_cache import (AppOfflineError, RuntimeUnavailableError, AnvilWrappedError,
+                                   service_unavailable, source_namespace)
 
 
 class StartupValuesTests(unittest.TestCase):
@@ -36,22 +37,22 @@ class StartupValuesTests(unittest.TestCase):
         h.run_idle()
         self.assertIn('transaction_groups', h.imported_client_modules)
 
-    def test_market_status_waits_for_values_then_resumes(self):
+    def test_market_status_resolves_locally_while_saved_values_are_pending(self):
         h = self.ready()
         calls = []
         status = dict(label='Market closed', detail='Next session', scope='US stocks',
                       checked_at='2026-11-27', schedule_source='Calendar', state='closed')
-        def call_s(name):
-            calls.append(name)
-            return status
-        h.namespace['anvil'].server.call_s = call_s
+        h.namespace['anvil'].server.call_s = lambda name: self.fail('Market status must not call the server')
+        h.namespace['anvil'].js = SimpleNamespace(import_from=lambda path:
+            (calls.append(path) or SimpleNamespace(statusAt=lambda: status)))
         h.form.market_status_timer.interval = 1
         h.form.market_status_timer_tick()
-        self.assertEqual(calls, [])
-        self.assertEqual(h.form.market_status_timer.interval, 1)
+        self.assertEqual(calls, ['./_/theme/market_status.js'])
+        self.assertTrue(h.form._startup_loading)
+        self.assertEqual(h.form.market_status_label.text, 'Market closed')
         self.show_values(h)
         h.form.market_status_timer_tick()
-        self.assertEqual(calls, ['get_us_market_status'])
+        self.assertEqual(len(calls), 2)
         self.assertEqual(h.form.market_status_label.text, 'Market closed')
         self.assertEqual(h.form.market_status_timer.interval, 60)
 
@@ -120,18 +121,98 @@ class StartupValuesTests(unittest.TestCase):
         h.startup_result['workspace'] = {}
         namespace = source_namespace(APP / 'client_code/workspace_cache.py', dict(
             time=lambda: 100,
+            service_unavailable=service_unavailable,
             startup_performance=h.namespace['startup_performance'],
             anvil=SimpleNamespace(
                 users=SimpleNamespace(get_user=lambda: h.user),
                 server=SimpleNamespace(call=h.server_call, no_loading_indicator=nullcontext(),
                                        RuntimeUnavailableError=RuntimeUnavailableError,
-                                       AppOfflineError=AppOfflineError),
+                                       AppOfflineError=AppOfflineError, AnvilWrappedError=AnvilWrappedError),
                 js=SimpleNamespace(report_exceptions=lambda fn: fn,
                     window=SimpleNamespace(setTimeout=lambda fn, ms: callbacks.append(fn))))))
         request = namespace['StartupRequest']('a', None)
+        h.namespace['StartupRequest'] = namespace['StartupRequest']
         h.form._startup_request = request
         request.start(h.form.form_show)
         return request, callbacks
+
+    def test_timeout_shows_retry_and_discards_late_saved_values(self):
+        h = self.ready()
+        request, callbacks = self.prefetch(h)
+        def slow_response():
+            callbacks.pop(0)()  # Form shows while the RPC is still pending.
+            self.assertEqual(h.form.startup_deadline_timer.interval, 12)
+            h.form.startup_deadline_timer_tick()
+        h.startup_hook = slow_response
+        callbacks.pop(0)()
+        while callbacks:
+            callbacks.pop(0)()
+        self.assertTrue(h.form._startup_failed)
+        self.assertEqual(h.form.startup_region.attrs['data-portfolio-state'], 'failed')
+        self.assertTrue(h.form.startup_region.visible)
+        self.assertTrue(h.form.startup_retry_button.visible)
+        self.assertFalse(h.form.workspace_region.visible)
+        self.assertFalse(h.form._busy)
+        self.assertIsNone(h.form._current_portfolio)
+        self.assertIsNone(request.result)
+        self.assertEqual(h.form.saved_portfolios_dropdown.placeholder, 'Saved portfolios not loaded')
+
+    def test_retry_can_finish_before_timed_out_request_notifies_the_form(self):
+        h = self.ready()
+        request, callbacks = self.prefetch(h)
+        def slow_response():
+            h.startup_hook = None
+            callbacks.pop(0)()
+            h.form.startup_deadline_timer_tick()
+            h.form.startup_retry_click()
+        h.startup_hook = slow_response
+        callbacks.pop(0)()
+        while callbacks:
+            callbacks.pop(0)()
+        h.run_idle()
+        self.assertFalse(h.form._startup_failed)
+        self.assertFalse(h.form._busy)
+        self.assertEqual(h.form.startup_region.attrs['data-portfolio-state'], 'ready')
+        self.assertFalse(h.form.startup_region.visible)
+        self.assertTrue(h.form.results_section.visible)
+        self.assertEqual(h.form._history, h.result)
+        self.assertIsNone(request.result)
+        self.assertEqual([name for name, args in h.calls].count('get_portfolio_startup'), 2)
+
+    def test_repeated_internal_service_error_is_not_shown_as_an_empty_account(self):
+        h = self.ready()
+        request, callbacks = self.prefetch(h)
+        def fail():
+            raise AnvilWrappedError('Internal server error: 80c5c34f8564')
+        h.startup_hook = fail
+        while callbacks:
+            callbacks.pop(0)()
+        self.assertEqual(len(h.calls), 2)
+        self.assertTrue(h.form._startup_failed)
+        self.assertFalse(h.form._busy)
+        self.assertFalse(h.form.workspace_region.visible)
+        self.assertTrue(h.form.startup_retry_button.visible)
+        self.assertEqual(request.failure, 'unavailable')
+
+    def test_empty_account_is_ready_and_stops_the_deadline(self):
+        h = WorkspaceHarness(defer_load=True)
+        self.show_values(h)
+        self.assertEqual(h.form.startup_region.attrs['data-portfolio-state'], 'ready')
+        self.assertEqual(h.form.startup_deadline_timer.interval, 0)
+        self.assertFalse(h.form._startup_failed)
+        self.assertTrue(h.form.workspace_region.visible)
+        h.form.startup_deadline_timer_tick()
+        self.assertFalse(h.form._startup_failed)
+
+    def test_market_module_failure_releases_checking_state_and_still_raises(self):
+        h = self.ready()
+        def fail(path):
+            raise RuntimeError('Unexpected calendar module error')
+        h.namespace['anvil'].js = SimpleNamespace(import_from=fail)
+        with self.assertRaisesRegex(RuntimeError, 'Unexpected calendar module error'):
+            h.form.market_status_timer_tick()
+        self.assertFalse(h.form._market_status_loading)
+        self.assertEqual(h.form.market_status_label.text, 'US market status unavailable')
 
     def test_prefetch_reuses_one_request_for_both_fast_and_slow_responses(self):
         for slow in (False, True):

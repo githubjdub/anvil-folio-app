@@ -1,4 +1,4 @@
-<section class="portfolio-app" data-startup-layout="lean-startup-v3">
+<section class="portfolio-app" data-startup-layout="startup-recovery-v4">
   <header class="portfolio-topbar">
     <div class="brand-lockup">
       <div class="brand-mark" aria-hidden="true"><img src="_/theme/folio-mark.svg" alt="" width="40" height="40"></div>
@@ -28,7 +28,8 @@
   <main class="portfolio-shell">
     <section anvil:name="startup_region" class="panel-card" role="status" aria-live="polite">
       <h1>Your portfolio</h1>
-      <p>Loading your saved portfolio…</p>
+      <anvil-component type="Label" name="startup_status_label" prop:text="Loading your saved portfolio…"></anvil-component>
+      <anvil-component type="Button" name="startup_retry_button" prop:text="Retry loading" prop:visible="false" prop:role="folio-outlined"></anvil-component>
     </section>
     <section anvil:name="guest_hero" class="portfolio-hero">
       <div>
@@ -243,5 +244,6 @@
   <anvil-component type="Timer" name="allocation_filter_timer" prop:interval="0"></anvil-component>
 <anvil-component type="Timer" name="autosave_timer" prop:interval="0"></anvil-component>
   <anvil-component type="Timer" name="market_status_timer" prop:interval="1"></anvil-component>
+  <anvil-component type="Timer" name="startup_deadline_timer" prop:interval="0"></anvil-component>
   <anvil-component type="Timer" name="notification_badge_timer" prop:interval="0"></anvil-component>
 </section>

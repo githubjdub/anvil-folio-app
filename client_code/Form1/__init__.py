@@ -13,7 +13,7 @@ from .. import chart_theme
 from ..portfolio_display import empty_summary
 from ..site_tracking import record_page
 from ..account_profile import ensure_username, sign_in
-from ..workspace_cache import account_workspace, invalidate_workspace, startup_workspace
+from ..workspace_cache import account_workspace, invalidate_workspace, startup_workspace, StartupRequest
 from ..deferred_work import defer
 from .. import startup_performance
 
@@ -155,12 +155,17 @@ class Form1(Form1Template):
     self._navigation_history = None
     self._navigation_scope = None
     self._startup_loading = False
+    self._startup_failed = False
+    self._startup_epoch = 0
     self._startup_overview = None
     self._startup_scheduled = False
     self._initial_portfolio_id = initial_portfolio_id
     self._startup_ready = startup_ready
     self._startup_request = startup_request
     self.startup_region.visible = False
+    self.startup_region.attrs["data-portfolio-state"] = "ready"
+    self.startup_retry_button.visible = False
+    self.startup_deadline_timer.interval = 0
     self.transactions = []
     self._transaction_rows_dirty = True
     self._collapsed_transaction_years = {}
@@ -223,6 +228,8 @@ class Form1(Form1Template):
       self._user = user
       self.account_id = user.get_id()
       self._startup_loading = True
+      self.startup_region.attrs["data-portfolio-state"] = "loading"
+      self.saved_portfolios_dropdown.placeholder = "Loading saved portfolios…"
       self.startup_region.visible = True
       self.guest_hero.visible = False
       self.welcome_region.visible = False
@@ -317,17 +324,62 @@ class Form1(Form1Template):
     finally:
       self._background_tool = None
 
-  def _prefetched_startup_ready(self):
-    request, self._startup_request = self._startup_request, None
-    if request is None:
+  def _prefetched_startup_ready(self, request):
+    if request is not self._startup_request:
       return
+    self._startup_request = None
     if not request.succeeded:
-      self._release_startup()
+      if self._workspace_matches(self.account_id, None):
+        self._show_startup_failure()
+      else:
+        self._release_startup()
       return
     self._load_startup(request)
 
+  def _show_startup_failure(self, timed_out=False):
+    self._release_startup()
+    self._startup_failed = True
+    self.startup_region.attrs["data-portfolio-state"] = "failed"
+    self.startup_status_label.text = (
+      "Loading your saved portfolios is taking too long. Please retry."
+      if timed_out else "Your saved portfolios couldn't be loaded. Please retry."
+    )
+    self.saved_portfolios_dropdown.placeholder = "Saved portfolios not loaded"
+    self.workspace_region.visible = False
+    self.startup_region.visible = True
+    self.startup_retry_button.visible = True
+
+  @handle("startup_deadline_timer", "tick")
+  def startup_deadline_timer_tick(self, **event_args):
+    self.startup_deadline_timer.interval = 0
+    if not self._startup_loading or self._startup_overview is not None:
+      return
+    self._startup_epoch += 1
+    if self._startup_request is not None:
+      self._startup_request.cancel()
+      self._startup_request = None
+    self._show_startup_failure(timed_out=True)
+
+  @handle("startup_retry_button", "click")
+  def startup_retry_click(self, **event_args):
+    if self._startup_loading or not self._workspace_matches(self.account_id, None):
+      return
+    self._startup_epoch += 1
+    self._startup_failed = False
+    self._startup_loading = True
+    self._startup_scheduled = False
+    self.startup_region.attrs["data-portfolio-state"] = "loading"
+    self.startup_status_label.text = "Loading your saved portfolio…"
+    self.startup_retry_button.visible = False
+    self._set_busy(True)
+    request = StartupRequest(self.account_id, self._initial_portfolio_id)
+    self._startup_request = request
+    request.start(self.form_show)
+
   def _load_startup(self, request=None):
     account_id = self.account_id
+    epoch = self._startup_epoch
+    resolved = False
     history_pending = False
     # Account metadata and the saved portfolio both refresh controls. Apply
     # their final state once, after all startup state has been populated.
@@ -341,8 +393,10 @@ class Form1(Form1Template):
         startup_performance.mark("values_load_end")
       else:
         result = request.result
-      if result is None or not self._workspace_matches(account_id, None):
+      if (epoch != self._startup_epoch or result is None
+          or not self._workspace_matches(account_id, None)):
         return
+      self.startup_deadline_timer.interval = 0
       # startup_workspace already populated the shared account metadata cache.
       self._refresh_account(require_profile=False)
       if not self._workspace_matches(account_id, None):
@@ -365,13 +419,19 @@ class Form1(Form1Template):
           history_pending = True
       if (self._profile_summary or {}).get("investor_pending"):
         defer(lambda: self._load_startup_profile(account_id))
+      resolved = True
+      self.startup_deadline_timer.interval = 0
+      self.startup_region.attrs["data-portfolio-state"] = "ready"
     finally:
-      self._defer_control_updates = False
-      if history_pending:
-        self._update_controls()
-      else:
-        self._release_startup()
-    if not history_pending:
+      if epoch == self._startup_epoch:
+        self._defer_control_updates = False
+        if history_pending:
+          self._update_controls()
+        elif resolved or not self._workspace_matches(account_id, None):
+          self._release_startup()
+        else:
+          self._show_startup_failure()
+    if epoch == self._startup_epoch and resolved and not history_pending:
       self._complete_startup()
 
   def _load_startup_profile(self, account_id):
@@ -411,6 +471,8 @@ class Form1(Form1Template):
       self._show_results(False)
       self._set_status("Saved transactions loaded — Refresh to load analysis.")
     self._startup_loading = False
+    self._defer_control_updates = False
+    self.startup_deadline_timer.interval = 0
     self.startup_region.visible = False
     self.workspace_region.visible = True
     self._set_busy(False)
@@ -429,26 +491,31 @@ class Form1(Form1Template):
     if self._startup_loading:
       if not self._startup_scheduled:
         self._startup_scheduled = True
+        self.startup_deadline_timer.interval = 12
         if self._startup_request is None:
           defer(self._load_startup, priority=True)
         else:
-          self._startup_request.when_ready(self._prefetched_startup_ready)
+          request = self._startup_request
+          request.when_ready(lambda: self._prefetched_startup_ready(request))
       return
     # Router may prepare a retained workspace while detached. Once visible,
     # resize its existing plots without fetching data or resetting the editor.
-    if not self._initializing and not self._busy:
+    if not self._initializing and not self._busy and not self._startup_failed:
       self._refresh_date_groups_if_needed()
       self._apply_readout_page(redraw=True)
       startup_performance.complete()
 
   @handle("market_status_timer", "tick")
   def market_status_timer_tick(self, **event_args):
-    if (self._market_status_loading or self._defer_control_updates
-        or (self._startup_loading and self._startup_overview is None)):
+    if self._market_status_loading or self._defer_control_updates:
       return
     self._market_status_loading = True
+    finished = False
     try:
-      status = anvil.server.call_s("get_us_market_status")
+      # This is a scheduled calendar, not a live market-data request. Use the
+      # browser's New York time zone so server availability cannot stall it.
+      clock = anvil.js.import_from("./_/theme/market_status.js")
+      status = clock.statusAt()
       self.market_status_label.text = status["label"]
       self.market_detail_label.text = status["detail"]
       self.market_status_label.tooltip = "%s\nChecked %s\n%s" % (
@@ -457,9 +524,14 @@ class Form1(Form1Template):
       for state in ("open", "closed", "pre_market", "after_hours", "unavailable"):
         self.market_status_region.classes["is-" + state] = status["state"] == state
       self.market_status_region.classes["is-extended"] = status["state"] in ("pre_market", "after_hours")
+      finished = True
     finally:
       self._market_status_loading = False
       self.market_status_timer.interval = 60
+      if not finished:
+        # Preserve the actual exception, but never leave an abandoned spinner.
+        self.market_status_label.text = "US market status unavailable"
+        self.market_detail_label.text = "The trading calendar could not be loaded."
 
   def _update_readout_context(self):
     self._update_retirement_context()
@@ -1023,7 +1095,8 @@ class Form1(Form1Template):
       (portfolio["name"], portfolio) for portfolio in portfolios
     ]
     self.saved_portfolios_dropdown.placeholder = (
-      "Choose a saved portfolio" if portfolios else "No saved portfolios yet"
+      "Sign in to load saved portfolios" if self._user is None
+      else "Choose a saved portfolio" if portfolios else "No saved portfolios yet"
     )
     current_id = self._current_portfolio.get_id() if self._current_portfolio is not None else None
     self.saved_portfolios_dropdown.selected_value = next(

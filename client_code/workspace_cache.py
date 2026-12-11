@@ -5,6 +5,7 @@ import anvil.js
 import anvil.server
 import anvil.users
 from . import startup_performance
+from .startup_transport import service_unavailable
 
 _account_id = None
 _workspace = None
@@ -25,6 +26,7 @@ class StartupRequest:
     self.done = False
     self.succeeded = False
     self.result = None
+    self.failure = None
     self._cancelled = False
     self._retried = False
     self._ready = None
@@ -43,15 +45,21 @@ class StartupRequest:
           return
         with anvil.server.no_loading_indicator:
           startup_performance.mark("values_load_start")
-          result = startup_workspace(self.portfolio_id)
+          result = startup_workspace(self.portfolio_id, is_current=lambda: not self._cancelled)
           startup_performance.mark("values_load_end")
         if not self._cancelled:
           self.result = result
           self.succeeded = True
       # The runtime exposes RuntimeUnavailableError; the client stubs omit it.
-      except (getattr(anvil.server, "RuntimeUnavailableError"), anvil.server.AppOfflineError):
-        if self._retried or self._cancelled:
+      except (getattr(anvil.server, "RuntimeUnavailableError"), anvil.server.AppOfflineError,
+              anvil.server.AnvilWrappedError) as error:
+        if not service_unavailable(error):
           raise
+        if self._cancelled:
+          return
+        if self._retried:
+          self.failure = "unavailable"
+          return
         # A reconnect must not leave the initial values permanently pending.
         # Retry this read once, without rebuilding the Form or delaying success.
         self._retried = True
@@ -160,7 +168,7 @@ def account_workspace(force=False, require_profile=True):
   return result
 
 
-def startup_workspace(portfolio_id=None):
+def startup_workspace(portfolio_id=None, is_current=None):
   """Load account metadata and the visible saved values in one request."""
   global _workspace, _loaded_at, _revision
   workspace_revision()
@@ -169,7 +177,8 @@ def startup_workspace(portfolio_id=None):
     return None
   result = anvil.server.call("get_portfolio_startup", portfolio_id)
   current = anvil.users.get_user()
-  if current is None or current.get_id() != account_id:
+  if (current is None or current.get_id() != account_id
+      or (is_current is not None and not is_current())):
     return None
   if revision == _revision:
     _workspace = result["workspace"]

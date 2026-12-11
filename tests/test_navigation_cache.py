@@ -17,11 +17,24 @@ class AppOfflineError(RuntimeError):
     pass
 
 
+class AnvilWrappedError(RuntimeError):
+    def __init__(self, message):
+        self.message = message
+        super().__init__(message)
+
+
 def source_namespace(path, namespace):
     tree = ast.parse(path.read_text())
     tree.body = [node for node in tree.body if not isinstance(node, (ast.Import, ast.ImportFrom))]
     exec(compile(tree, str(path), 'exec'), namespace)
     return namespace
+
+
+def service_unavailable(error):
+    namespace = source_namespace(CLIENT / 'startup_transport.py', {
+        'anvil': SimpleNamespace(server=SimpleNamespace(AppOfflineError=AppOfflineError,
+            RuntimeUnavailableError=RuntimeUnavailableError, AnvilWrappedError=AnvilWrappedError))})
+    return namespace['service_unavailable'](error)
 
 
 class User:
@@ -145,7 +158,7 @@ class NavigationHarness:
             get_open_form=lambda: self.active,
             open_form=self.open_form,
             set_url_hash=self.navigate,
-            record_page=lambda page: None,
+            record_page=lambda page, **kwargs: None,
             ensure_username=lambda: True,
             username_prompt_open=lambda: False,
             initialize=lambda: None,
@@ -474,11 +487,13 @@ class WorkspaceCacheTests(unittest.TestCase):
             return {'ok': True, 'workspace': response, 'portfolio': args[0], 'overview': None} if name == 'get_portfolio_startup' else response
         self.cache = source_namespace(CLIENT / 'workspace_cache.py', {
             'time': lambda: self.now,
+            'service_unavailable': service_unavailable,
             'startup_performance': SimpleNamespace(mark=lambda name: None),
             'anvil': SimpleNamespace(users=SimpleNamespace(get_user=lambda: self.user),
                                      server=SimpleNamespace(call=call, call_s=call,
                                                             RuntimeUnavailableError=RuntimeUnavailableError,
                                                             AppOfflineError=AppOfflineError,
+                                                            AnvilWrappedError=AnvilWrappedError,
                                                             no_loading_indicator=nullcontext()),
                                      js=SimpleNamespace(report_exceptions=lambda fn: fn,
                                         window=SimpleNamespace(setTimeout=lambda fn, ms: self.pending.append(fn)))),
@@ -557,7 +572,8 @@ class WorkspaceCacheTests(unittest.TestCase):
         self.assertEqual(self.calls, 1)
 
     def test_transient_disconnect_retries_without_rebuilding_or_settling_early(self):
-        for error_type in (RuntimeUnavailableError, AppOfflineError):
+        for error_type in (RuntimeUnavailableError, AppOfflineError,
+                           lambda message: AnvilWrappedError('Internal server error: 80c5c34f8564')):
             with self.subTest(error_type=error_type):
                 self.setUp()
                 request = self.cache['StartupRequest']('a', 'p1')
@@ -579,7 +595,7 @@ class WorkspaceCacheTests(unittest.TestCase):
                 self.assertTrue(request.succeeded)
                 self.assertEqual(self.calls, 2)
 
-    def test_repeated_disconnect_propagates_after_one_retry_and_releases_waiter(self):
+    def test_repeated_disconnect_reports_unavailable_after_one_retry_and_releases_waiter(self):
         request = self.cache['StartupRequest']('a', 'p1')
         settled = []
         request.start(lambda: None)
@@ -590,13 +606,24 @@ class WorkspaceCacheTests(unittest.TestCase):
         self.hook = fail
         self.pending.pop(0)()
         self.pending.pop(0)()  # Construct the Form while retry is queued.
-        with self.assertRaisesRegex(RuntimeUnavailableError, 'Still disconnected'):
-            self.pending.pop(0)()
+        self.pending.pop(0)()
         self.assertTrue(request.done)
         while self.pending:
             self.pending.pop(0)()
         self.assertEqual(settled, [False])
         self.assertEqual(self.calls, 2)
+        self.assertEqual(request.failure, 'unavailable')
+
+    def test_wrapped_application_error_still_propagates_without_retry(self):
+        request = self.cache['StartupRequest']('a', 'p1')
+        request.start(lambda: None)
+        def fail():
+            raise AnvilWrappedError('Invalid table column: holdings')
+        self.hook = fail
+        with self.assertRaisesRegex(AnvilWrappedError, 'Invalid table column'):
+            self.pending.pop(0)()
+        self.assertTrue(request.done)
+        self.assertEqual(self.calls, 1)
 
     def test_cancelled_retry_does_not_request_or_deliver_portfolio_values(self):
         request = self.cache['StartupRequest']('a', 'p1')

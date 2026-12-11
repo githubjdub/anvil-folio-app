@@ -252,7 +252,7 @@ class Router(RouterTemplate):
     if self._is_current(generation, route, account_id):
       if get_open_form() is not editor:
         open_form(editor)
-        record_page("dashboard")
+        record_page("dashboard", ready=lambda: not editor._startup_loading)
       if page == "notifications":
         editor.open_notifications()
       else:
