@@ -86,6 +86,33 @@ class StartupValuesTests(unittest.TestCase):
         self.show_values(h)
         self.assertFalse(h.form._defer_control_updates)
 
+    def test_market_clock_runs_while_direct_startup_request_is_pending(self):
+        h = self.ready()
+        status = dict(label='Market closed', detail='Next session', scope='US stocks',
+                      checked_at='2026-12-11', schedule_source='Calendar', state='closed')
+        h.namespace['anvil'].js = SimpleNamespace(
+            import_from=lambda path: SimpleNamespace(statusAt=lambda: status))
+        def pending():
+            self.assertTrue(h.form._startup_loading)
+            self.assertFalse(h.form._defer_control_updates)
+            h.form.market_status_timer_tick()
+            self.assertEqual(h.form.market_status_label.text, 'Market closed')
+        h.startup_hook = pending
+        self.show_values(h)
+
+    def test_direct_startup_timeout_invalidates_response_before_caching(self):
+        h = self.ready()
+        def load(portfolio_id, is_current):
+            self.assertTrue(is_current())
+            h.form.startup_deadline_timer_tick()
+            self.assertFalse(is_current())
+            return h.startup_result
+        h.namespace['startup_workspace'] = load
+        self.show_values(h)
+        self.assertTrue(h.form._startup_failed)
+        self.assertIsNone(h.form._current_portfolio)
+        self.assertFalse(h.form._defer_control_updates)
+
     def test_pending_profile_completion_survives_history_failure(self):
         h = self.ready()
         h.profile_summary = {'investor_pending': True, 'investor': None}

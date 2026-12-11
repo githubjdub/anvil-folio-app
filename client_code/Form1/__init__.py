@@ -221,7 +221,9 @@ class Form1(Form1Template):
     self._refresh_transactions()
     self._set_status("Add your first security to start building your portfolio.")
     self._show_results(False)
+    startup_performance.mark("portfolio_controls_ready")
     user = anvil.users.get_user()
+    startup_performance.mark("portfolio_identity_ready")
     if defer_load and user is not None:
       # The Router's saved-values request can already be in flight. Attach the
       # page before applying it or loading any history and secondary tools.
@@ -381,15 +383,13 @@ class Form1(Form1Template):
     epoch = self._startup_epoch
     resolved = False
     history_pending = False
-    # Account metadata and the saved portfolio both refresh controls. Apply
-    # their final state once, after all startup state has been populated.
-    self._defer_control_updates = True
     try:
       if not self._workspace_matches(account_id, None):
         return
       if request is None:
         startup_performance.mark("values_load_start")
-        result = startup_workspace(self._initial_portfolio_id)
+        result = startup_workspace(self._initial_portfolio_id,
+          is_current=lambda: epoch == self._startup_epoch)
         startup_performance.mark("values_load_end")
       else:
         result = request.result
@@ -397,6 +397,9 @@ class Form1(Form1Template):
           or not self._workspace_matches(account_id, None)):
         return
       self.startup_deadline_timer.interval = 0
+      # Batch control updates only while applying the response. The local
+      # market clock can run while a direct startup request is still pending.
+      self._defer_control_updates = True
       # startup_workspace already populated the shared account metadata cache.
       self._refresh_account(require_profile=False)
       if not self._workspace_matches(account_id, None):

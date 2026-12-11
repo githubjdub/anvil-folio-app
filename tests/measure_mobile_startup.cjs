@@ -2,7 +2,8 @@
  * NODE_PATH=/tmp/folio-mobile-benchmark/node_modules node tests/measure_mobile_startup.cjs [output.json]
  * Run in an interactive terminal. Send JSON lines: {"action":"measure","label":"before","samples":3},
  * {"action":"measure","label":"after","samples":3}, {"action":"verify"},
- * {"action":"verify_empty"}, {"action":"finish"}. Run verify_empty last: it removes saved fixture data.
+ * {"action":"verify_recovery"}, {"action":"verify_empty"}, {"action":"finish"}.
+ * Run verify_empty last: it removes saved fixture data.
  * Keep this process alive across app edits: same URL, login, data and browser.
  * No temporary app URL, password, cookie or account identifier is saved.
  */
@@ -28,17 +29,24 @@ const report = {
   scope: 'Headless Chromium in the agent environment, simulated mobile connection and CPU. Not a measurement on an actual iPhone or the production host. Synthetic saved portfolio; no external market fetches.',
   milestones: {portfolio_frame:'Paint opportunity after the portfolio Form attaches (framework opening screen cleared).',
     values_frame:'Paint opportunity after saved portfolio totals and holdings are applied.',
+    market_status_ready_ms:'Market label resolved in the DOM; the existing phone layout hides this badge.',
     ready_frame:'Paint opportunity after deferred history is available.',
     first_contentful_paint:'Browser FCP can be the framework loading screen, not the app.'},
-  runs: []
+  runs: [],
+  errors: []
 };
 const sanitize = value => String(value).replaceAll(password,'[password]').replaceAll(email,'[fixture]')
   .replace(/[\w.+-]+@[\w.-]+/g,'[email]')
   .replace(/https?:\/\/[^\s"'<>]+/g,'[URL]');
 function configurePage(target) {
   target.setDefaultTimeout(30000);
-  target.on('pageerror',e=>console.log('PAGE_ERROR '+sanitize(e.message)));
-  target.on('console',msg=>{if(msg.type()==='error')console.log('CONSOLE_ERROR '+sanitize(msg.text()).slice(0,1200));});
+  const recordError=(type,message)=>{
+    const text=sanitize(message).slice(0,1200);
+    report.errors.push({type,message:text});
+    console.log(type+' '+text);
+  };
+  target.on('pageerror',e=>recordError('PAGE_ERROR',e.message));
+  target.on('console',msg=>{if(msg.type()==='error')recordError('CONSOLE_ERROR',msg.text());});
   return target;
 }
 function cli(args, stdin) {
@@ -68,6 +76,7 @@ function sourceHashes() {
     'PortfolioHoldings','PortfolioHoldingTableRow'];
   return Object.fromEntries(['client_code/Router/__init__.py', 'client_code/Router/form_template.html', 'client_code/Form1/__init__.py', 'client_code/portfolio_charts.py', 'server_code/portfolios.py', 'anvil.yaml', 'client_code/Form1/form_template.html', 'theme/assets/theme.css',
     'client_code/portfolio_sections.py','client_code/portfolio_actions.py','client_code/workspace_cache.py',
+    'client_code/site_tracking.py','client_code/startup_transport.py','theme/assets/market_status.js',
     ...sections.flatMap(name=>['__init__.py','form_template.html'].map(file=>`client_code/Components/${name}/${file}`))].map(name => [
     name, fs.existsSync(name) ? createHash('sha256').update(fs.readFileSync(name)).digest('hex') : null
   ]));
@@ -171,6 +180,7 @@ async function measure(label, samples, empty=false, desktop=false) {
         console.log('STARTUP_DIAGNOSTIC '+sanitize(JSON.stringify(await diagnostics())));
         throw error;
       }
+      await page.waitForFunction(()=>window.folioMarketStatusReadyMs,null,{timeout:30000});
       const data=await page.evaluate(()=>({
         marks:Object.fromEntries(performance.getEntriesByType('mark').filter(x=>x.name.startsWith('folio:')).map(x=>[x.name.slice(6),Math.round(x.startTime*10)/10])),
         paints:Object.fromEntries(performance.getEntriesByType('paint').map(x=>[x.name,Math.round(x.startTime*10)/10])),
@@ -180,10 +190,14 @@ async function measure(label, samples, empty=false, desktop=false) {
           service_worker_controlled:!!navigator.serviceWorker?.controller},
         summary:document.querySelector('.anvil-role-portfolio-summary-value')?.textContent.trim(),
         holdings:document.querySelectorAll('.portfolio-holdings-table-row').length,
+        market_status:document.querySelector('.anvil-role-market-status-title')?.textContent.trim(),
+        market_status_ready_ms:window.folioMarketStatusReadyMs,
+        app_error:document.body.innerText.includes('This app has experienced an error'),
         resources:performance.getEntriesByType('resource').map(x=>({name:new URL(x.name).pathname.split('/').pop(),
           start_ms:Math.round(x.startTime),duration_ms:Math.round(x.duration),transfer_bytes:x.transferSize,
           encoded_bytes:x.encodedBodySize,decoded_bytes:x.decodedBodySize}))
       }));
+      if(data.app_error || data.market_status.includes('unavailable')) throw new Error('Startup did not resolve cleanly: '+sanitize(JSON.stringify(await diagnostics())));
       if(empty ? data.holdings!==0 : data.holdings!==8 || !data.marks.values_frame) throw new Error('Unexpected portfolio state: '+sanitize(JSON.stringify(await diagnostics())));
       data.rendered_source=await page.evaluate(observedSource);
       if(JSON.stringify(data.rendered_source)!==JSON.stringify(expected)) {
@@ -191,7 +205,7 @@ async function measure(label, samples, empty=false, desktop=false) {
       }
       report.runs.push({label,cache,sample,scenario:empty ? 'guest_empty' : 'saved',profile:desktop ? 'desktop_unthrottled' : 'mobile_throttled',source_sha256:sourceHashes(),revision:spawnSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).stdout.trim(),...data});
       save();
-      console.log(JSON.stringify({label,cache,sample,marks:data.marks,paints:data.paints,visible_frames:data.visible_frames,summary:data.summary,holdings:data.holdings}));
+      console.log(JSON.stringify({label,cache,sample,marks:data.marks,paints:data.paints,visible_frames:data.visible_frames,market_status_ready_ms:data.market_status_ready_ms,summary:data.summary,holdings:data.holdings}));
       // End this navigation after its requested milestones. Verify full
       // history and chart interactions with the separate verify command.
       await cdp.detach();
@@ -204,8 +218,12 @@ async function observeFirstScreen(targetContext) {
   await targetContext.addInitScript(() => {
     const frames=window.folioBenchmarkFrames={};
     const pending=new Set();
-    const selectors={opening_screen:'.share-router',portfolio_header:'.portfolio-app .brand-name',early_screen:'#folio-startup'};
+    const selectors={opening_screen:'.share-router',portfolio_header:'.portfolio-app .brand-name',
+      early_screen:'#folio-startup'};
     const observer=new MutationObserver(() => {
+      const market=document.querySelector('.anvil-role-market-status-title')?.textContent.trim();
+      if(market && !market.includes('Checking') && !window.folioMarketStatusReadyMs)
+        window.folioMarketStatusReadyMs=Math.round(performance.now()*10)/10;
       for(const [key,selector] of Object.entries(selectors)) {
         if(frames[key] || pending.has(key)) continue;
         const node=document.querySelector(selector);
@@ -216,9 +234,9 @@ async function observeFirstScreen(targetContext) {
           pending.delete(key);
         }));
       }
-      if(frames.portfolio_header) observer.disconnect();
+      if(frames.portfolio_header && window.folioMarketStatusReadyMs) observer.disconnect();
     });
-    observer.observe(document,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
+    observer.observe(document,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['style','class']});
   });
 }
 async function measureEmpty(label,samples,desktop=false) {
@@ -305,6 +323,59 @@ async function verify() {
   save();
   console.log('VERIFIED: '+report.verification.checks.join(', ')+'.');
 }
+async function verifyStartupRecovery() {
+  await page.close();
+  page=configurePage(await context.newPage());
+  // The existing phone layout hides the market badge. Check its visible
+  // state at desktop width while the portfolio request is withheld.
+  await page.setViewportSize({width:1440,height:900});
+  // Withhold the initial startup request to exercise the real deadline and
+  // Retry loading button. Subsequent requests reach the real test server.
+  await page.addInitScript(()=>{
+    const NativeWebSocket=window.WebSocket;
+    window.folioRecoveryProbe={block:true,blocked:0};
+    window.WebSocket=class extends NativeWebSocket {
+      send(data) {
+        const probe=window.folioRecoveryProbe;
+        if(probe.block && typeof data==='string' && data.includes('"get_portfolio_startup"')) {
+          probe.blocked++;
+          return;
+        }
+        return super.send(data);
+      }
+    };
+  });
+  await navigate();
+  await page.waitForFunction(()=>performance.getEntriesByName('folio:portfolio_frame').length,null,{timeout:60000});
+  if(!await page.evaluate(()=>window.folioRecoveryProbe.blocked)) throw new Error('Startup request interception was not exercised');
+  await page.getByRole('button',{name:'Retry loading',exact:true}).waitFor({state:'visible',timeout:20000});
+  await page.locator('.anvil-role-market-status-title').waitFor({state:'visible'});
+  const failed=await page.evaluate(()=>({
+    failed_ms:performance.now(),
+    screen_ms:performance.getEntriesByName('folio:portfolio_frame')[0].startTime,
+    state:document.querySelector('[data-portfolio-state]')?.getAttribute('data-portfolio-state'),
+    market_status:document.querySelector('.anvil-role-market-status-title')?.textContent.trim(),
+    blocked_requests:window.folioRecoveryProbe.blocked,
+    app_error:document.body.innerText.includes('This app has experienced an error')
+  }));
+  if(failed.state!=='failed' || failed.market_status.includes('Checking') ||
+     failed.market_status.includes('unavailable') || failed.app_error) throw new Error('Startup deadline did not resolve cleanly');
+  const retryStart=await page.evaluate(()=>{window.folioRecoveryProbe.block=false; return performance.now();});
+  await page.getByRole('button',{name:'Retry loading',exact:true}).click();
+  await page.waitForFunction(()=>window.folioStartupTimings && document.querySelectorAll('.portfolio-holdings-table-row').length===8,null,{timeout:90000});
+  const recovered=await page.evaluate(()=>({
+    state:document.querySelector('[data-portfolio-state]')?.getAttribute('data-portfolio-state'),
+    summary:document.querySelector('.anvil-role-portfolio-summary-value')?.textContent.trim(),
+    values_ms:performance.getEntriesByName('folio:values_frame')[0].startTime,
+    app_error:document.body.innerText.includes('This app has experienced an error')
+  }));
+  if(recovered.state!=='ready' || recovered.app_error ||
+     await page.getByRole('button',{name:'Retry loading',exact:true}).isVisible()) throw new Error('Retry did not restore the saved portfolio');
+  report.recovery_verification={passed:true,profile:'desktop_viewport_unthrottled',
+    source_sha256:sourceHashes(),failed,recovered,retry_to_values_ms:recovered.values_ms-retryStart};
+  save();
+  console.log('VERIFIED: pending request times out, market status resolves independently, and Retry loading restores saved holdings.');
+}
 async function verifyEmptyAccount() {
   // Only remove this process's random synthetic fixture. Close the app before
   // the REPL touches it so there is no concurrent history request.
@@ -354,6 +425,7 @@ async function main() {
     if(command.action==='measure') await measure(command.label,command.samples || 3);
     if(command.action==='measure_empty') await measureEmpty(command.label,command.samples || 3,command.desktop || false);
     if(command.action==='verify') await verify();
+    if(command.action==='verify_recovery') await verifyStartupRecovery();
     if(command.action==='verify_empty') await verifyEmptyAccount();
     if(command.action==='idle') await page.goto('about:blank');
     if(command.action==='inspect') console.log('INSPECT '+sanitize(JSON.stringify(await diagnostics())));

@@ -178,7 +178,7 @@ class WorkspaceHarness:
             'anvil': SimpleNamespace(users=SimpleNamespace(get_user=lambda: self.user),
                                      server=SimpleNamespace(call=self.server_call)),
             'invalidate_workspace': self.invalidate,
-            'startup_workspace': lambda portfolio_id: self.server_call('get_portfolio_startup', portfolio_id),
+            'startup_workspace': lambda portfolio_id, **kwargs: self.server_call('get_portfolio_startup', portfolio_id),
             'analyze_selection': lambda result, selected: dict(result),
             'record_page': lambda page: None,
             'defer': self.defer,

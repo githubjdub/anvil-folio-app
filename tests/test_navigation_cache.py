@@ -553,6 +553,7 @@ class WorkspaceCacheTests(unittest.TestCase):
         self.pending.pop(0)()
         self.assertEqual(self.calls, 1)
         self.assertIsNone(request.result)
+        self.assertIsNone(self.cache['_workspace'])
 
     def test_prefetch_errors_propagate_and_still_notify_waiting_form(self):
         request = self.cache['StartupRequest']('a', 'p1')
