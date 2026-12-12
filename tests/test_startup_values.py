@@ -167,7 +167,7 @@ class StartupValuesTests(unittest.TestCase):
         h = self.ready()
         request, callbacks = self.prefetch(h)
         def slow_response():
-            callbacks.pop(0)()  # Form shows while the RPC is still pending.
+            # The deadline must already be armed before the RPC can stall.
             self.assertEqual(h.form.startup_deadline_timer.interval, 12)
             h.form.startup_deadline_timer_tick()
         h.startup_hook = slow_response
@@ -184,27 +184,29 @@ class StartupValuesTests(unittest.TestCase):
         self.assertIsNone(request.result)
         self.assertEqual(h.form.saved_portfolios_dropdown.placeholder, 'Saved portfolios not loaded')
 
-    def test_retry_can_finish_before_timed_out_request_notifies_the_form(self):
+    def test_timeout_retry_reloads_without_another_account_or_portfolio_request(self):
         h = self.ready()
         request, callbacks = self.prefetch(h)
+        reloads = []
+        h.namespace['anvil'].js = SimpleNamespace(window=SimpleNamespace(
+            location=SimpleNamespace(reload=lambda: reloads.append(True))))
         def slow_response():
-            h.startup_hook = None
-            callbacks.pop(0)()
             h.form.startup_deadline_timer_tick()
+            # Anvil serializes RPCs. Even a get_user() cache miss here would
+            # wait behind the original request and prevent recovery.
+            h.namespace['anvil'].users.get_user = lambda: self.fail('Retry must reload immediately')
             h.form.startup_retry_click()
         h.startup_hook = slow_response
         callbacks.pop(0)()
         while callbacks:
             callbacks.pop(0)()
-        h.run_idle()
-        self.assertFalse(h.form._startup_failed)
+        self.assertEqual(reloads, [True])
+        self.assertTrue(h.form._startup_failed)
         self.assertFalse(h.form._busy)
-        self.assertEqual(h.form.startup_region.attrs['data-portfolio-state'], 'ready')
-        self.assertFalse(h.form.startup_region.visible)
-        self.assertTrue(h.form.results_section.visible)
-        self.assertEqual(h.form._history, h.result)
+        self.assertEqual(h.form.startup_region.attrs['data-portfolio-state'], 'failed')
+        self.assertIsNone(h.form._current_portfolio)
         self.assertIsNone(request.result)
-        self.assertEqual([name for name, args in h.calls].count('get_portfolio_startup'), 2)
+        self.assertEqual([name for name, args in h.calls].count('get_portfolio_startup'), 1)
 
     def test_repeated_internal_service_error_is_not_shown_as_an_empty_account(self):
         h = self.ready()
@@ -220,6 +222,29 @@ class StartupValuesTests(unittest.TestCase):
         self.assertFalse(h.form.workspace_region.visible)
         self.assertTrue(h.form.startup_retry_button.visible)
         self.assertEqual(request.failure, 'unavailable')
+
+    def test_retry_after_completed_service_failure_restores_saved_values_in_place(self):
+        h = self.ready()
+        request, callbacks = self.prefetch(h)
+        def fail():
+            raise AnvilWrappedError('Internal server error: 895f97b429a3')
+        h.startup_hook = fail
+        while callbacks:
+            callbacks.pop(0)()
+        self.assertTrue(h.form._startup_failed)
+        self.assertFalse(h.form._startup_timed_out)
+        h.startup_hook = None
+        h.form.startup_retry_click()
+        while callbacks:
+            callbacks.pop(0)()
+        h.run_idle()
+        self.assertFalse(h.form._startup_failed)
+        self.assertFalse(h.form._busy)
+        self.assertEqual(h.form.startup_region.attrs['data-portfolio-state'], 'ready')
+        self.assertFalse(h.form.startup_region.visible)
+        self.assertTrue(h.form.results_section.visible)
+        self.assertEqual(h.form._history, h.result)
+        self.assertEqual([name for name, args in h.calls].count('get_portfolio_startup'), 3)
 
     def test_empty_account_is_ready_and_stops_the_deadline(self):
         h = WorkspaceHarness(defer_load=True)
@@ -247,7 +272,7 @@ class StartupValuesTests(unittest.TestCase):
                 h = self.ready()
                 request, callbacks = self.prefetch(h)
                 if slow:
-                    h.startup_hook = lambda: callbacks.pop(0)()
+                    h.startup_hook = h.form.form_show
                 callbacks.pop(0)()
                 while callbacks:
                     callbacks.pop(0)()
@@ -278,8 +303,8 @@ class StartupValuesTests(unittest.TestCase):
             raise RuntimeUnavailableError('Temporary disconnect')
         h.startup_hook = fail
         callbacks.pop(0)()
-        callbacks.pop(0)()  # Show the Form while the retry is queued.
         self.assertFalse(request.done)
+        self.assertEqual(h.form.startup_deadline_timer.interval, 12)
         self.assertFalse(h.form.results_section.visible)
         while callbacks:
             callbacks.pop(0)()

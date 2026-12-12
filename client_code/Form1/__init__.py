@@ -156,6 +156,7 @@ class Form1(Form1Template):
     self._navigation_scope = None
     self._startup_loading = False
     self._startup_failed = False
+    self._startup_timed_out = False
     self._startup_epoch = 0
     self._startup_overview = None
     self._startup_scheduled = False
@@ -225,8 +226,8 @@ class Form1(Form1Template):
     user = anvil.users.get_user()
     startup_performance.mark("portfolio_identity_ready")
     if defer_load and user is not None:
-      # The Router's saved-values request can already be in flight. Attach the
-      # page before applying it or loading any history and secondary tools.
+      # Attach the loading screen before the Router's saved-values request
+      # begins, including its deadline and local market-status timer.
       self._user = user
       self.account_id = user.get_id()
       self._startup_loading = True
@@ -341,9 +342,10 @@ class Form1(Form1Template):
   def _show_startup_failure(self, timed_out=False):
     self._release_startup()
     self._startup_failed = True
+    self._startup_timed_out = timed_out
     self.startup_region.attrs["data-portfolio-state"] = "failed"
     self.startup_status_label.text = (
-      "Loading your saved portfolios is taking too long. Please retry."
+      "Your saved portfolios are taking too long to load. Retry to reload Folio."
       if timed_out else "Your saved portfolios couldn't be loaded. Please retry."
     )
     self.saved_portfolios_dropdown.placeholder = "Saved portfolios not loaded"
@@ -364,7 +366,14 @@ class Form1(Form1Template):
 
   @handle("startup_retry_button", "click")
   def startup_retry_click(self, **event_args):
-    if self._startup_loading or not self._workspace_matches(self.account_id, None):
+    if self._startup_loading:
+      return
+    if self._startup_timed_out:
+      # Cancelling our callback cannot abort Anvil's pending RPC. A fresh
+      # page clears that request queue and restores the signed-in account.
+      anvil.js.window.location.reload()
+      return
+    if not self._workspace_matches(self.account_id, None):
       return
     self._startup_epoch += 1
     self._startup_failed = False

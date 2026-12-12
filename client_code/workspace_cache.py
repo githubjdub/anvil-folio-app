@@ -17,7 +17,7 @@ CACHE_SECONDS = 60
 
 
 class StartupRequest:
-  """One account-scoped read that can run while the dashboard is constructed."""
+  """One account-scoped read started after its loading screen is attached."""
 
   def __init__(self, account_id, portfolio_id):
     self.account_id = account_id
@@ -36,9 +36,10 @@ class StartupRequest:
       retry_scheduled = False
       if not self.started:
         self.started = True
-        # A server call yields to the browser. Build the Form in that interval,
-        # including when the request fails or the account has just changed.
-        anvil.js.window.setTimeout(anvil.js.report_exceptions(on_started), 0)
+        # Finish construction first. Anvil serializes server calls, including
+        # get_user() on a cache miss, so an earlier portfolio RPC can prevent
+        # the Form from attaching and its deadline timer from starting.
+        on_started()
       try:
         user = anvil.users.get_user()
         if self._cancelled or user is None or user.get_id() != self.account_id:

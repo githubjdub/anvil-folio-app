@@ -333,7 +333,7 @@ async function verifyStartupRecovery() {
   // Retry loading button. Subsequent requests reach the real test server.
   await page.addInitScript(()=>{
     const NativeWebSocket=window.WebSocket;
-    window.folioRecoveryProbe={block:true,blocked:0};
+    window.folioRecoveryProbe={block:sessionStorage.getItem('folioRecoveryResume')!=='1',blocked:0};
     window.WebSocket=class extends NativeWebSocket {
       send(data) {
         const probe=window.folioRecoveryProbe;
@@ -346,12 +346,13 @@ async function verifyStartupRecovery() {
     };
   });
   await navigate();
-  await page.waitForFunction(()=>performance.getEntriesByName('folio:portfolio_frame').length,null,{timeout:60000});
-  if(!await page.evaluate(()=>window.folioRecoveryProbe.blocked)) throw new Error('Startup request interception was not exercised');
+  await page.waitForFunction(()=>performance.getEntriesByName('folio:portfolio_frame').length,null,{timeout:20000});
+  await page.waitForFunction(()=>window.folioRecoveryProbe.blocked>0,null,{timeout:10000});
   await page.getByRole('button',{name:'Retry loading',exact:true}).waitFor({state:'visible',timeout:20000});
   await page.locator('.anvil-role-market-status-title').waitFor({state:'visible'});
   const failed=await page.evaluate(()=>({
     failed_ms:performance.now(),
+    time_origin:performance.timeOrigin,
     screen_ms:performance.getEntriesByName('folio:portfolio_frame')[0].startTime,
     state:document.querySelector('[data-portfolio-state]')?.getAttribute('data-portfolio-state'),
     market_status:document.querySelector('.anvil-role-market-status-title')?.textContent.trim(),
@@ -360,19 +361,26 @@ async function verifyStartupRecovery() {
   }));
   if(failed.state!=='failed' || failed.market_status.includes('Checking') ||
      failed.market_status.includes('unavailable') || failed.app_error) throw new Error('Startup deadline did not resolve cleanly');
-  const retryStart=await page.evaluate(()=>{window.folioRecoveryProbe.block=false; return performance.now();});
+  await page.evaluate(()=>{
+    window.folioRecoveryProbe.block=false;
+    sessionStorage.setItem('folioRecoveryResume','1');
+  });
+  const retryStart=Date.now();
   await page.getByRole('button',{name:'Retry loading',exact:true}).click();
   await page.waitForFunction(()=>window.folioStartupTimings && document.querySelectorAll('.portfolio-holdings-table-row').length===8,null,{timeout:90000});
   const recovered=await page.evaluate(()=>({
     state:document.querySelector('[data-portfolio-state]')?.getAttribute('data-portfolio-state'),
     summary:document.querySelector('.anvil-role-portfolio-summary-value')?.textContent.trim(),
     values_ms:performance.getEntriesByName('folio:values_frame')[0].startTime,
+    time_origin:performance.timeOrigin,
+    values_absolute_ms:performance.timeOrigin+performance.getEntriesByName('folio:values_frame')[0].startTime,
     app_error:document.body.innerText.includes('This app has experienced an error')
   }));
-  if(recovered.state!=='ready' || recovered.app_error ||
+  if(recovered.state!=='ready' || recovered.app_error || recovered.time_origin===failed.time_origin ||
      await page.getByRole('button',{name:'Retry loading',exact:true}).isVisible()) throw new Error('Retry did not restore the saved portfolio');
+  await page.evaluate(()=>sessionStorage.removeItem('folioRecoveryResume'));
   report.recovery_verification={passed:true,profile:'desktop_viewport_unthrottled',
-    source_sha256:sourceHashes(),failed,recovered,retry_to_values_ms:recovered.values_ms-retryStart};
+    source_sha256:sourceHashes(),failed,recovered,retry_to_values_ms:recovered.values_absolute_ms-retryStart};
   save();
   console.log('VERIFIED: pending request times out, market status resolves independently, and Retry loading restores saved holdings.');
 }

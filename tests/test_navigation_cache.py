@@ -499,21 +499,22 @@ class WorkspaceCacheTests(unittest.TestCase):
                                         window=SimpleNamespace(setTimeout=lambda fn, ms: self.pending.append(fn)))),
         })
 
-    def test_slow_startup_allows_page_construction_while_request_is_pending(self):
+    def test_page_construction_finishes_before_startup_request_begins(self):
         request = self.cache['StartupRequest']('a', 'p1')
         events = []
         def build():
             self.assertTrue(request.started)
             self.assertFalse(request.done)
-            events.append('page built during request')
+            self.assertEqual(self.calls, 0)
+            events.append('page built before request')
             request.when_ready(lambda: events.append(request.result['portfolio']))
         request.start(build)
-        self.hook = lambda: self.pending.pop(0)()
+        self.hook = lambda: self.assertEqual(events, ['page built before request'])
         self.pending.pop(0)()
-        self.assertEqual(events, ['page built during request'])
+        self.assertEqual(events, ['page built before request'])
         self.assertTrue(request.done)
         self.pending.pop(0)()
-        self.assertEqual(events, ['page built during request', 'p1'])
+        self.assertEqual(events, ['page built before request', 'p1'])
         self.assertIs(self.cache['account_workspace'](), request.result['workspace'])
         self.assertEqual(self.calls, 1)
 
@@ -523,8 +524,6 @@ class WorkspaceCacheTests(unittest.TestCase):
         request.start(lambda: request.when_ready(lambda: delivered.append(request.result)))
         self.pending.pop(0)()
         self.assertTrue(request.done)
-        self.assertEqual(delivered, [])
-        self.pending.pop(0)()
         self.assertEqual(delivered, [])
         self.pending.pop(0)()
         self.assertEqual(delivered, [request.result])
@@ -606,8 +605,7 @@ class WorkspaceCacheTests(unittest.TestCase):
             raise RuntimeUnavailableError('Still disconnected')
         self.hook = fail
         self.pending.pop(0)()
-        self.pending.pop(0)()  # Construct the Form while retry is queued.
-        self.pending.pop(0)()
+        self.pending.pop(0)()  # The one automatic retry has also failed.
         self.assertTrue(request.done)
         while self.pending:
             self.pending.pop(0)()
